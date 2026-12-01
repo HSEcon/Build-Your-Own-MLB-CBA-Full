@@ -121,6 +121,11 @@ fo_sort_choices <- function(x) {
 fo_leaders_ui <- function(teams) tagList(fo_css(),tags$script(HTML("document.addEventListener('click',function(e){var a=e.target.closest('a.fo-player-link');if(!a)return;e.preventDefault();e.stopPropagation();var id=a.getAttribute('data-fo-player');if(window.Shiny && id)Shiny.setInputValue('fo_open_player',String(id),{priority:'event'});},true);")),
   fo_title("MODEL 6 / PLAYER ANALYTICS","hWAR Leaders","Find the best players in baseball. Compare seasons, filter by team and see how much value comes from hitting and pitching."),
   fo_note("Open-data hWAR. Historical data end in 2025; 2027 is a two-year scenario using 2025 affiliations, not verified rosters. Individual fielding uses a recorded-error proxy only; no range or park adjustment. Missing forecasts are not zero player value."),
+  tags$details(class="fo-panel",tags$summary("2026 hWAR — private research preview"),
+    p("The saved 2026 research results are not included in this public data bundle. Load the original candidate CSV to explore your provisional rankings in this browser session. This does not alter public rankings, forecasts, rosters or trade calculations."),
+    fileInput("fo_2026_candidate","2026 hWAR candidate CSV",accept=".csv"),
+    p(class="fo-small","Required columns: ID, Player, Position, Teams, Candidate_hWAR. Optional: hWAR (previous estimate), Method. These results are provisional, not official WAR."),
+    textOutput("fo_2026_summary"),DTOutput("fo_2026_table")),
   uiOutput("fo_leader_metrics"),
   div(class="fo-shortcuts",span("Explore the numbers"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','profiles',{priority:'event'});return false;","Find a player"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','research',{priority:'event'});return false;","How hWAR works")),
   fo_panel(div(class="fo-controls",selectInput("fo_year","Season",fo_seasons,selected=if("2027"%in%fo_seasons)"2027" else unname(fo_seasons)[1],selectize=FALSE),selectInput("fo_team","Team",c("All teams"="ALL",teams)),selectInput("fo_role","Player type",c("All players","Position players","Pitchers","Two-way players","Unclassified"))),
@@ -296,7 +301,31 @@ fo_calibrate <- function(ids,target) {
   stopifnot(max(abs(fo_schedule_wins(s,r)-target))<.05)
   r
 }
+fo_read_2026_candidate <- function(path) {
+  d <- read.csv(path,colClasses="character",stringsAsFactors=FALSE,check.names=FALSE)
+  required <- c("ID","Player","Position","Teams","Candidate_hWAR")
+  stopifnot(all(required %in% names(d)),nrow(d)>0,nrow(d)<=5000,
+    !anyDuplicated(d$ID),all(!is.na(d$ID)&nzchar(d$ID)),all(!is.na(d$Player)&nzchar(d$Player)))
+  score <- suppressWarnings(as.numeric(d$Candidate_hWAR))
+  stopifnot(all(is.finite(score)))
+  out <- data.frame(Player=d$Player,Team=d$Teams,Position=d$Position,check.names=FALSE)
+  out[["2026 hWAR*"]] <- round(score,2)
+  if("Method" %in% names(d)) out$Method <- d$Method
+  out[order(-score),,drop=FALSE]
+}
 fo_server <- function(input,output,session,economic_forecast) {
+  candidate_2026 <- reactive({
+    req(input$fo_2026_candidate)
+    validate(need(input$fo_2026_candidate$size<=5000000,"CSV must be under 5 MB."))
+    d <- tryCatch(fo_read_2026_candidate(input$fo_2026_candidate$datapath),error=function(e) NULL)
+    validate(need(!is.null(d),"Invalid candidate CSV: verify unique player IDs and finite hWAR estimates."))
+    d
+  })
+  output$fo_2026_summary <- renderText({paste(format(nrow(candidate_2026()),big.mark=","),"provisional 2026 player estimates loaded in this session.")})
+  output$fo_2026_table <- renderDT({
+    DT::datatable(candidate_2026(),rownames=FALSE,escape=TRUE,selection="none",options=list(pageLength=25,scrollX=TRUE))
+  },server=FALSE)
+
   fo_defense_lab_server(input,output)
   d <- fo_players
   require_players <- function() validate(need(nrow(d)>0,"Add the private player-data ZIP to this app folder first."))
