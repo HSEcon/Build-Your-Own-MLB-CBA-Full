@@ -1,7 +1,7 @@
 # Read-only research bridge. No saved payroll or CBA scenario is mutated.
 fo_profile_detail_ui <- function() fo_panel(h3("Player statistics"),
   div(class="fo-controls",selectInput("fo_detail_year","Season",choices=NULL),selectInput("fo_detail_group","Stats",c("hWAR breakdown","Standard batting","Advanced batting","Batted ball and discipline","Standard pitching","Advanced pitching","Pitch arsenal","Fielding and baserunning","All available statistics")),downloadButton("fo_profile_export","Download player data")),
-  uiOutput("fo_detail_coverage"),DTOutput("fo_detail_table"),p(class="fo-small","Historical counting and rate statistics are calculated from Retrosheet; proprietary advanced metrics are not included. Blank means unavailable or not applicable. 2027 is a two-year scenario, not observed statistics."))
+  uiOutput("fo_detail_coverage"),DTOutput("fo_detail_table"),p(class="fo-small","Historical counting and rate statistics reflect the installed research dataset. Blank means unavailable or not applicable. 2027 is a scenario, not observed statistics."))
 # Observed standard statistics, never projected totals.
 fo_standard_profile_ui <- function() fo_panel(
   h3("Traditional MLB statistics"),
@@ -119,7 +119,7 @@ fo_report_ui <- function() fo_panel(h3("Player-based signing impact"),
   fo_note("Compare one reported signing against a hypothetical retention baseline. This is not an additional change to saved payroll or wins. Salary remains unknown unless the 2027 cash change is reported; AAV is never substituted automatically."),
   div(class="fo-controls",selectInput("fo_report_signing","Reported signing",choices=NULL),radioButtons("fo_report_reference","Comparison",c("Former club retains the player"="retains","Player already available"="available")),numericInput("fo_report_displaced","Displaced hWAR at signing club",0,min=0,max=20,step=.25)),
   uiOutput("fo_report_status"),DTOutput("fo_report_impacts"),plotlyOutput("fo_report_chart",height="260px"))
-fo_roster_coverage_ui <- function() fo_panel(h3("2027 player projection coverage"),p("The hWAR totals below group players by their sole 2025 affiliation. They are not verified 2027 rosters or additive win forecasts. Multi-team players are excluded to avoid double counting. Compare with the payroll-based baseline above."),uiOutput("fo_coverage_note"),DTOutput("fo_coverage_table"))
+fo_roster_coverage_ui <- function() fo_panel(h3("2027 player projection coverage"),p("The hWAR totals below group players by their sole projected affiliation. They are not verified 2027 rosters or additive win forecasts. Multi-team players are excluded to avoid double counting. Compare with the payroll-based baseline above."),uiOutput("fo_coverage_note"),DTOutput("fo_coverage_table"))
 fo_bridge_server <- function(input,output,session,economic_forecast) {
   p<-fo_players[fo_players$Season==2027 & is.finite(fo_players$hWAR),,drop=FALSE]
   norm<-function(x)gsub("[^a-z0-9]","",tolower(iconv(x,to="ASCII//TRANSLIT",sub="")))
@@ -217,7 +217,7 @@ fo_profile_context_ui <- function() tagList(
 fo_projection_research_ui <- function() fo_panel(h3("Projection research"),
   p("Performance and playing time are separate estimates. The expected and healthy workload scenarios use the same open-data historical inputs. The expected scenario flows into trade and signing calculations by default."),
   DTOutput("fo_projection_versions"),
-  p(class="fo-small","Two-year holdouts compare matched players against their origin-season value. Healthy workload is a scenario, not a prediction interval. Recorded-error fielding is not a range metric; 2026 is not observed."),
+  p(class="fo-small",if(fo_has_2026) "The installed snapshot uses history-weighted forecasts with provisional 2026 estimates; healthy workload is a scenario, not a prediction interval." else "Two-year holdouts compare matched players against their origin-season value. Healthy workload is a scenario, not a prediction interval. Recorded-error fielding is not a range metric; 2026 is not observed."),
   uiOutput("fo_projection_audit"))
 fo_related_ui <- function() fo_panel(h3("Related transactions and contracts"),
   p("Open the original transaction analysis without losing the player connection. Amounts come from the reviewed transaction and annual contract ledgers; blanks mean unknown."),
@@ -249,6 +249,7 @@ fo_profile_context_server <- function(input,output,session,signings,trades,open_
     path<-"data/hwar_preview/open_data_audit.json"
     if(!file.exists(path))return(fo_note("Open-data audit not installed."))
     a<-jsonlite::fromJSON(path)
+    if(fo_has_2026) return(fo_note("See the reviewed snapshot audit for chronological forecast validation. This is not independent true player value."))
     z<-a$two_year_holdouts
     fo_note(paste("Chronological two-year holdouts, RMSE in wins (model vs origin-season baseline):",paste(sprintf("%d: %.2f vs %.2f (%d matched players)",z$target,z$model_rmse,z$baseline_rmse,z$n),collapse="; "),". Historical estimates, not independent true player value."))
   })
