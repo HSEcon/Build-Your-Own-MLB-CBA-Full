@@ -20,6 +20,8 @@ fo_read_players <- function() {
   d
 }
 fo_players <- fo_read_players()
+fo_has_2026 <- any(fo_players$Season==2026)
+fo_latest_observed <- if(any(fo_players$Season<2027)) max(fo_players$Season[fo_players$Season<2027]) else 2025L
 for (nm in c("Healthy_hWAR","Healthy_PA","Healthy_IP","Age","Batting_Runs","Running_Runs","Defense_Runs","Position_Runs","Pitch_Runs","FIP_Runs","RA9_Runs","Bat_Replacement","Pitch_Replacement","Runs_Per_Win")) if(!nm %in% names(fo_players)) fo_players[[nm]] <- rep(NA_real_,nrow(fo_players))
 for (nm in c("Position","Defense_Coverage","Park_Coverage")) if(!nm %in% names(fo_players)) fo_players[[nm]] <- rep(NA_character_,nrow(fo_players))
 fo_money <- function(x) paste0("$",formatC(x,format="f",digits=2,big.mark=","),"M")
@@ -109,7 +111,7 @@ fo_name_link <- function(name,team=NULL) {
   span(name,title="No unique player profile in the current dataset")
 }
 fo_year_values <- sort(unique(fo_players$Season),decreasing=TRUE)
-fo_seasons <- setNames(as.character(fo_year_values),paste(fo_year_values,ifelse(fo_year_values>=2027,"scenario","historical")))
+fo_seasons <- setNames(as.character(fo_year_values),paste(fo_year_values,ifelse(fo_year_values>=2027,"scenario",ifelse(fo_year_values==2026,"provisional estimate*","historical"))))
 fo_role_class <- function(d) {
   pos<-ifelse(is.na(d$Position),"",toupper(d$Position));pa<-ifelse(is.finite(d$PA),d$PA,0);ip<-ifelse(is.finite(d$IP),d$IP,0)
   ifelse(pos=="TWP","Two-way players",ifelse(pos=="P","Pitchers",ifelse(pos%in%c("C","1B","2B","3B","SS","LF","CF","RF","DH","OF","IF"),"Position players",ifelse(pa>=100&ip>=20,"Two-way players",ifelse(ip>0&pa<100,"Pitchers",ifelse(pa>0,"Position players","Unclassified"))))))
@@ -120,8 +122,8 @@ fo_sort_choices <- function(x) {
 }
 fo_leaders_ui <- function(teams) tagList(fo_css(),tags$script(HTML("document.addEventListener('click',function(e){var a=e.target.closest('a.fo-player-link');if(!a)return;e.preventDefault();e.stopPropagation();var id=a.getAttribute('data-fo-player');if(window.Shiny && id)Shiny.setInputValue('fo_open_player',String(id),{priority:'event'});},true);")),
   fo_title("MODEL 6 / PLAYER ANALYTICS","hWAR Leaders","Find the best players in baseball. Compare seasons, filter by team and see how much value comes from hitting and pitching."),
-  fo_note("Open-data hWAR. Historical data end in 2025; 2027 is a two-year scenario using 2025 affiliations, not verified rosters. Individual fielding uses a recorded-error proxy only; no range or park adjustment. Missing forecasts are not zero player value."),
-  tags$details(class="fo-panel",tags$summary("2026 hWAR — private research preview"),
+  fo_note(if(fo_has_2026) "2026 hWAR*: original provisional player-value estimates with coverage limitations. 2027 is a history-weighted forecast using 2026 performance and partial reported affiliation updates, not verified rosters." else "Open-data hWAR. Historical data end in 2025; 2027 is a two-year scenario using 2025 affiliations, not verified rosters. Individual fielding uses a recorded-error proxy only; no range or park adjustment. Missing forecasts are not zero player value."),
+  if(!fo_has_2026) tags$details(class="fo-panel",tags$summary("2026 hWAR — private research preview"),
     p("The saved 2026 research results are not included in this public data bundle. Load the original candidate CSV to explore your provisional rankings in this browser session. This does not alter public rankings, forecasts, rosters or trade calculations."),
     fileInput("fo_2026_candidate","2026 hWAR candidate CSV",accept=".csv"),
     p(class="fo-small","Required columns: ID, Player, Position, Teams, Candidate_hWAR. Optional: hWAR (previous estimate), Method. These results are provisional, not official WAR."),
@@ -216,7 +218,10 @@ fo_defense_lab_server <- function(input,output) {
 }
 
 fo_methods_ui <- function() tagList(
-  research_section(11,"Model 6 — Player value (open hWAR)","Independent estimates from reusable Retrosheet regular-season records, not published fWAR, bWAR, OAA or DRS.",
+  if(fo_has_2026) research_section(11,"Model 6 — Player value (2026 research snapshot*)","Original independent hWAR research; provisional 2026 values and 2027 history-weighted forecasts.",
+    p("The reviewed snapshot preserves the existing historical estimates, 2026 calibrated defensive sensitivity estimates and revised 2027 expected and healthy workload scenarios. Hitting and pitching value reconcile to total hWAR. Position and defensive coverage differ by season and player; asterisks indicate provisional inputs or estimates, not measured DRS or OAA."),
+    p("The forecast estimates exposure-weighted rates separately for hitting and pitching using recent season histories, shrinkage, an explicit age adjustment and expected versus healthy workload. No player-specific overrides. Reported affiliations are partial; projected team labels are not an official roster."),
+    p("See the snapshot source, validation and attribution manifest for methodology, coverage, limitations and reviewed public display terms.")) else research_section(11,"Model 6 — Player value (open hWAR)","Independent estimates from reusable Retrosheet regular-season records, not published fWAR, bWAR, OAA or DRS.",
     div(class="research-finding",strong("Data coverage: "),"2015–2025 observed statistics. 2027 is a two-year scenario based on the last complete season, 2025. No 2026 observations or verified 2027 rosters are implied."),
     h4("Step 1 — Batting and baserunning"),
     formula_box("R_{bat}=\\sum_j w_j E_j-PA\\times\\overline{r}_{bat}"),
@@ -392,8 +397,8 @@ fo_server <- function(input,output,session,economic_forecast) {
   },ignoreInit=TRUE)
   profile <- reactive({require_players();req(input$fo_player);x<-d[d$ID==input$fo_player,];x[order(x$Season),]})
   output$fo_profile_metrics <- renderUI({
-    x<-profile();a<-x$hWAR[x$Season==2025];b<-x$hWAR[x$Season==2027];f<-function(v) if(length(v)&&is.finite(v[1])) fo_num(v[1],2) else "—"
-    fo_kpis(fo_kpi("2025 hWAR",f(a),"See defense and park coverage"),fo_kpi("2027 hWAR",f(b),"Expected workload"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027]),"Workload scenario"))
+    x<-profile();a<-x$hWAR[x$Season==fo_latest_observed];b<-x$hWAR[x$Season==2027];f<-function(v) if(length(v)&&is.finite(v[1])) fo_num(v[1],2) else "—"
+    fo_kpis(fo_kpi(paste0(fo_latest_observed," hWAR",if(fo_has_2026)"*" else ""),f(a),"See defense and park coverage"),fo_kpi("2027 hWAR",f(b),"Expected workload"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027]),"Workload scenario"))
   })
   output$fo_career_plot <- renderPlotly({
     x<-profile();p<-plot_ly()
@@ -442,7 +447,7 @@ fo_server <- function(input,output,session,economic_forecast) {
     x<-roster_selected();f<-economic_forecast();req(input$fo_club)
     validate(need(nrow(f)==30,"Existing Model 5 forecast unavailable."))
     k<-match(input$fo_club,f$Team_ID);req(!is.na(k))
-    validate(need(!any(grepl(paste0("(^|;)",input$fo_club,"(;|$)"),ifelse(is.na(x$Teams),"",x$Teams))),"A selected player already has this club as a 2025 affiliation. Choose another player."))
+    validate(need(!any(grepl(paste0("(^|;)",input$fo_club,"(;|$)"),ifelse(is.na(x$Teams),"",x$Teams))),"A selected player already has this club as a projected affiliation. Choose another player."))
     raw<-if(nrow(x)) sum(x$hWAR)-input$fo_removed_war else 0
     payroll<-if(nrow(x)) input$fo_salary-input$fo_removed_salary else 0
     delta<-rep(-raw/30,30);delta[k]<-raw*29/30
