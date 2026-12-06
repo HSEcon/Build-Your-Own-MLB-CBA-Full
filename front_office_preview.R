@@ -144,7 +144,8 @@ fo_profile_ui <- function() tagList(
     tabPanel("Overview",uiOutput("fo_season_highlights"),fo_panel(h3("2026 League Percentiles"),uiOutput("fo_percentiles"),p(class="fo-small","Percentiles within qualified hitters (200 PA) or pitchers (40 IP); higher is better. * Provisional.")),fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="280px"),p(class="fo-small","* Provisional · x = projection. Methods differ across 2025–26.")),
       fo_panel(h3("Season by Season"),DTOutput("fo_history"))),
     tabPanel("Stats",fo_standard_profile_ui(),fo_profile_detail_ui(),fo_panel(h3("Run Components"),DTOutput("fo_historical_components"),p(class="fo-small","Runs, not wins. Missing coverage is not zero."))),
-    tabPanel("Projections",fo_panel(h3("x2027 hWAR"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_projection_cards"),DTOutput("fo_component_table"))),fo_projection_research_ui()),
+    tabPanel("Projections",fo_panel(h3("x2027 hWAR"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_projection_cards"),DTOutput("fo_component_table"))),
+      fo_panel(h3("Future Value"),div(class="fo-controls",sliderInput("fo_profile_horizon","Seasons",2,10,5,1),sliderInput("fo_profile_market","$M per hWAR",2,15,8,.5),sliderInput("fo_profile_age_decline","Annual decline",0,1,.35,.05)),uiOutput("fo_future_summary"),plotlyOutput("fo_future_path",height="300px"),p(class="fo-small","Model 8 scenario; age, availability and market price are assumptions. Gross value before salary, not contract surplus.")),fo_projection_research_ui()),
     tabPanel("Transactions",fo_related_ui()))))
 
 fo_roster_ui <- function(teams) tagList(fo_title("FRONT OFFICE / WHAT-IF","Build Your Own Roster","Pick a team, make hypothetical moves and see what they do to wins, payroll and revenue."),
@@ -408,7 +409,7 @@ fo_server <- function(input,output,session,economic_forecast) {
     bat<-is.finite(q$PA[1])&&q$PA[1]>0;pit<-is.finite(q$IP[1])&&q$IP[1]>0
     a<-list()
     if(bat)a<-c(a,list(fo_kpi("AVG",get("AVG",3)),fo_kpi("HR",get("b_hr")),fo_kpi("RBI",get("b_rbi")),fo_kpi("OPS",get("OPS",3)),fo_kpi("SB",get("b_sb")),fo_kpi("PA",get("PA"))))
-    if(pit)a<-c(a,list(fo_kpi("ERA",get("ERA",2)),fo_kpi("WHIP",get("WHIP",2)),fo_kpi("K",get("p_k")),fo_kpi("IP",get("IP",1)),fo_kpi("W",get("p_wins")),fo_kpi("SV",get("p_saves"))))
+    if(pit)a<-c(a,list(fo_kpi("ERA",get("ERA",2)),fo_kpi("WHIP",get("WHIP",2)),fo_kpi("K",get("p_k")),fo_kpi("IP",if("p_ipouts"%in%names(q)&&is.finite(q$p_ipouts[1]))fo_ip_notation(q$p_ipouts[1])else get("IP",1)),fo_kpi("W",get("p_wins")),fo_kpi("SV",get("p_saves"))))
     if(length(a))div(class="fo-panel dashboard-panel",h3(paste0(fo_latest_observed," Season Snapshot",if(fo_has_2026)"*"else "")),div(class="fo-highlight-grid",a))
   })
   output$fo_percentiles<-renderUI({
@@ -417,7 +418,7 @@ fo_server <- function(input,output,session,economic_forecast) {
     ispit<-is.finite(q$IP[1])&&q$IP[1]>=40&&(!is.finite(q$PA[1])||q$PA[1]<200)
     qual<-if(ispit)y[which(y$IP>=40),,drop=FALSE]else y[which(y$PA>=200),,drop=FALSE]
     if((ispit&&q$IP[1]<40)||(!ispit&&(is.na(q$PA[1])||q$PA[1]<200)))return(fo_note("Below the minimum playing-time threshold."))
-    keys<-if(ispit)c("Pitching hWAR"="Pitching_hWAR","ERA"="ERA","WHIP"="WHIP","K-BB%"="K_minus_BB_rate")else c("Hitting hWAR"="Hitting_hWAR","OPS"="OPS","ISO"="ISO","BB%"="BB_rate","K%"="K_rate","BABIP"="BABIP")
+    keys<-if(ispit)c("Pitching hWAR"="Pitching_hWAR","ERA"="ERA","WHIP"="WHIP","K-BB%"="K_minus_BB_rate")else c("Hitting hWAR"="Hitting_hWAR","OPS"="OPS","ISO"="ISO","BB%"="BB_rate","K%"="K_rate")
     low<-c("ERA","WHIP","K_rate");cards<-lapply(seq_along(keys),function(i){
       k<-unname(keys[i]);if(!k%in%names(q)||!k%in%names(qual)||!is.finite(q[[k]][1]))return(NULL)
       v<-qual[[k]][is.finite(qual[[k]])];if(length(v)<10)return(NULL)
@@ -458,6 +459,18 @@ fo_server <- function(input,output,session,economic_forecast) {
     q<-profile();q<-q[q$Season==2027,,drop=FALSE];req(nrow(q)==1)
     val<-function(k) if(k%in%names(q)&&is.finite(q[[k]][1]))fo_num(q[[k]][1],2)else "—"
     fo_kpis(fo_kpi("Hitting Value",val("Hitting_hWAR"),"Includes available fielding"),fo_kpi("Pitching Value",val("Pitching_hWAR"),"Projected wins"),fo_kpi("Healthy Workload",val("Healthy_hWAR"),"Conditional scenario"),fo_kpi("Full-Season Rate",val("Full_Season_hWAR"),"Standardized workload, not expected wins"))
+  })
+  profile_future<-reactive({
+    x<-profile();q<-x[x$Season==2027,,drop=FALSE];validate(need(nrow(q)==1&&is.finite(q$hWAR)&&is.finite(q$Age),"No 2027 forecast."))
+    req(input$fo_profile_horizon,input$fo_profile_market,input$fo_profile_age_decline)
+    fo_asset_path(q$hWAR,q$Age,as.integer(input$fo_profile_horizon),decline=input$fo_profile_age_decline)
+  })
+  output$fo_future_summary<-renderUI({
+    z<-profile_future();pv<-sum(z$Expected*input$fo_profile_market/(1.05)^seq_len(nrow(z)))
+    fo_kpis(fo_kpi("Future hWAR",fo_num(sum(z$Expected),1)),fo_kpi("Upside hWAR",fo_num(sum(z$Upside),1)),fo_kpi("Gross Value (PV)",fo_money(pv),"5% discount rate"),fo_kpi("Final Age",fo_num(tail(z$Age,1),0)))
+  })
+  output$fo_future_path<-renderPlotly({
+    z<-profile_future();plot_ly(z,x=~Year,y=~Expected,type="scatter",mode="lines+markers",name="Expected",line=list(color="#245d91",width=3))%>%add_trace(y=~Upside,name="Upside",line=list(color="#278268",dash="dash",width=2))%>%layout(xaxis=list(title="",dtick=1,tickformat="d"),yaxis=list(title="hWAR"),legend=list(orientation="h"),margin=list(t=10))%>%config(displaylogo=FALSE)
   })
   output$fo_component_table<-renderDT({
     z<-projected_components();z<-rbind(z,data.frame(Component="Total projected hWAR",Wins=sum(z$Wins)));z$Wins<-round(z$Wins,2);fo_table(z,5)
