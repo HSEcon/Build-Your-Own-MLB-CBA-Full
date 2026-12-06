@@ -54,6 +54,10 @@ try:
  Select(visible("#fo_year")).select_by_value("2027")
  w.until(lambda d: "Healthy hWAR" in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options])
  assert "OPS" not in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options]
+ if "2026" in [e.get_attribute("value") for e in Select(visible("#fo_year")).options]:
+  Select(visible("#fo_year")).select_by_value("2026")
+  visible("#fo_leader_table a.fo-player-link")
+  print("PASS 2026 selectable in native leaderboard",flush=True)
  Select(visible("#fo_year")).select_by_value("2025")
  w.until(lambda d:"OPS" in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options])
  assert "Healthy hWAR" not in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options]
