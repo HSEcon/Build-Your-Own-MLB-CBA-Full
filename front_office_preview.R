@@ -140,7 +140,7 @@ fo_profile_ui <- function() tagList(
   fo_profile_context_ui(),uiOutput("fo_profile_metrics"),
   tabsetPanel(id="fo_profile_tab",type="pills",
     tabPanel("Overview",fo_standard_profile_ui(),fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="320px"),p(class="fo-small","2027 is a projection. Historical hWAR has incomplete defense coverage; healthy workload is a scenario, not an upper confidence bound.")),
-      fluidRow(column(6,fo_panel(h3("2027 projected value breakdown"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",plotlyOutput("fo_components",height="275px"),DTOutput("fo_component_table")),p(class="fo-small","The active forecast displays only measured or projected components available in the dataset; combined hitting value includes defense when separate projections are unavailable."))),column(6,fo_panel(h3("Season-by-season numbers"),DTOutput("fo_history")))),
+      fluidRow(column(6,fo_panel(h3("2027 projected value breakdown"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_component_cards"),DTOutput("fo_component_table")),p(class="fo-small","The active forecast displays only measured or projected components available in the dataset; combined hitting value includes defense when separate projections are unavailable."))),column(6,fo_panel(h3("Season-by-season numbers"),DTOutput("fo_history")))),
     fo_panel(h3("Historical run components"),DTOutput("fo_historical_components"),p(class="fo-small","Historical run components are displayed in runs, not wins. Missing fielding or park coverage is not a measured zero."))),
     tabPanel("Statistics",fo_profile_detail_ui()),
     tabPanel("Projection research",fo_projection_research_ui()),
@@ -424,9 +424,9 @@ fo_server <- function(input,output,session,economic_forecast) {
       data.frame(Component=c("Other hitting value (includes replacement)","Defense","Pitching"),Wins=c(q$Projected_Nondefense_Hitting_Wins,q$Projected_Defense_Wins,q$Pitching_hWAR))
     } else data.frame(Component=c("Hitting (includes available defense)","Pitching"),Wins=c(q$Hitting_hWAR,q$Pitching_hWAR))
   })
-  output$fo_components <- renderPlotly({
-    z<-projected_components();plot_ly(z,x=~Wins,y=~Component,type="bar",orientation="h",marker=list(color=ifelse(z$Wins<0,"#ba6057","#297451")),hovertemplate="%{y}: %{x:.2f} wins<extra></extra>") %>%
-      layout(xaxis=list(title="Wins above replacement"),yaxis=list(title="",automargin=TRUE),margin=list(t=10,l=15),showlegend=FALSE)
+  output$fo_component_cards <- renderUI({
+    z<-projected_components()
+    do.call(fo_kpis,lapply(seq_len(nrow(z)),function(i)fo_kpi(z$Component[i],fo_num(z$Wins[i],2),"Projected hWAR")))
   })
   output$fo_component_table<-renderDT({
     z<-projected_components();z<-rbind(z,data.frame(Component="Total projected hWAR",Wins=sum(z$Wins)));z$Wins<-round(z$Wins,2);fo_table(z,5)
@@ -460,7 +460,7 @@ fo_server <- function(input,output,session,economic_forecast) {
   })
   output$fo_roster_metrics<-renderUI({z<-roster();k<-z$k;fo_kpis(fo_kpi("Acquired hWAR",fo_num(sum(z$x$hWAR),2)),fo_kpi("Net wins added",fo_num(z$delta[k],2),"After displaced value"),fo_kpi("Projected wins",fo_num(z$w[k],1)),fo_kpi("Budget remaining",fo_money(input$fo_budget-z$payroll),"Negative means over budget"))})
   output$fo_roster_econ<-renderDT({z<-roster();k<-z$k;revenue<-z$rev[k]-z$f$Revenue_2027[k];fo_table(data.frame(Measure=c("Additional payroll","Additional attendance","Additional revenue","Revenue less additional payroll","Payroll per added win"),Estimate=c(fo_money(z$payroll),fo_num(z$att[k]-z$f$Attendance_2027[k],0),fo_money(revenue),fo_money(revenue-z$payroll),if(z$delta[k]>0) fo_money(z$payroll/z$delta[k]) else "—")),10)},server=FALSE)
-  output$fo_roster_chart<-renderPlotly({z<-roster();plot_ly(x=z$f$Team_ID,y=z$delta,type="bar",marker=list(color=ifelse(z$delta>=0,"#376f93","#a7b4bf"))) %>% layout(yaxis=list(title="Expected win change"),xaxis=list(title="Club"),margin=list(t=15))})
+  output$fo_roster_chart<-renderPlotly({z<-roster();plot_ly(x=z$f$Team_ID,y=z$delta,type="scatter",mode="markers",marker=list(size=9,color=ifelse(z$delta>=0,"#376f93","#a7b4bf"))) %>% layout(yaxis=list(title="Expected win change"),xaxis=list(title="Club"),margin=list(t=15))})
   schedule_ratings<-reactive({f<-economic_forecast();validate(need(nrow(f)==30,"Model 5 forecast unavailable."));fo_calibrate(f$Team_ID,f$Expected_Wins_2027)})
   output$fo_schedule_template<-downloadHandler(filename=function() "synthetic_schedule_template.csv",content=function(file) write.csv(fo_synthetic_schedule(economic_forecast()$Team_ID),file,row.names=FALSE))
   schedule<-reactive({
@@ -470,7 +470,7 @@ fo_server <- function(input,output,session,economic_forecast) {
     data.frame(Team=f$Team_ID,Baseline=f$Expected_Wins_2027,Adjusted=as.numeric(w[f$Team_ID]),Change=as.numeric(w[f$Team_ID])-f$Expected_Wins_2027)
   })
   output$fo_schedule_metrics<-renderUI({x<-schedule();fo_kpis(fo_kpi("League wins",fo_num(sum(x$Adjusted),0)),fo_kpi("Games per club",162),fo_kpi("Largest change",fo_num(max(abs(x$Change)),2),"Expected wins"),fo_kpi("Schedule",if(is.null(input$fo_schedule_file)) "Synthetic" else "Uploaded","Not independently verified"))})
-  output$fo_schedule_plot<-renderPlotly({x<-schedule();x<-x[order(x$Adjusted),];plot_ly(x,y=~factor(Team,levels=Team),x=~Adjusted,type="bar",orientation="h",marker=list(color="#376f93"),name="Adjusted") %>% add_markers(x=~Baseline,name="Baseline",marker=list(color="#b6794b",size=5)) %>% layout(xaxis=list(title="Expected wins"),yaxis=list(title=""),margin=list(t=15))})
+  output$fo_schedule_plot<-renderPlotly({x<-schedule();x<-x[order(x$Adjusted),];plot_ly(x,y=~factor(Team,levels=Team),x=~Adjusted,type="scatter",mode="markers",marker=list(size=9,color="#376f93"),name="Adjusted") %>% add_markers(x=~Baseline,name="Baseline",marker=list(color="#b6794b",size=5)) %>% layout(xaxis=list(title="Expected wins"),yaxis=list(title=""),margin=list(t=15))})
   output$fo_division_standings<-renderUI({x<-schedule();div(class="team-division-grid",lapply(names(fo_divisions),function(n){z<-x[x$Team%in%fo_divisions[[n]],];z<-z[order(-z$Adjusted,z$Team),];fo_panel(h3(n),tags$table(class="table table-condensed",tags$thead(tags$tr(lapply(c("Rank","Team","W","L","GB"),tags$th))),tags$tbody(lapply(seq_len(nrow(z)),function(i)tags$tr(tags$td(i),tags$td(team_profile_link(z$Team[i])),tags$td(fo_num(z$Adjusted[i],1)),tags$td(fo_num(162-z$Adjusted[i],1)),tags$td(fo_num(max(z$Adjusted)-z$Adjusted[i],1))))))) }))})
   output$fo_schedule_table<-renderDT({x<-schedule();x$Division<-unname(fo_div[x$Team]);x<-x[order(match(x$Division,names(fo_divisions)),-x$Adjusted),];x$Rank<-ave(x$Adjusted,x$Division,FUN=function(v)rank(-v,ties.method="min"));x$Losses<-162-x$Adjusted;x$GB<-ave(x$Adjusted,x$Division,FUN=function(v)max(v)-v);z<-x[,c("Division","Rank","Team","Adjusted","Losses","GB","Baseline","Change")];names(z)[4]<-"Wins";fo_table(z,30)},server=FALSE)
   contract<-reactive({
