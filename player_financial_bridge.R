@@ -332,17 +332,20 @@ team_profile_server <- function(input,output,session,base,forecast,payroll,simul
   fmt<-function(x,d=1)if(length(x)==1&&is.finite(x))fo_num(x,d)else "—"
   money<-function(x)if(length(x)==1&&is.finite(x))fo_money(x)else "—"
   output$team_profile_identity<-renderUI({x<-club();fo_panel(h2(x$Team_Name),p(unname(fo_div[id()])),fo_note(paste("Financial snapshot:",x$Snapshot_Date,"| 2026 figures and 2027 model estimates; player coverage is separate.")))})
-  output$team_profile_metrics<-renderUI({x<-club();p<-pay();fo_kpis(fo_kpi("2027 projected wins",fmt(x$Expected_Wins_2027),"Model 5 schedule-adjusted"),fo_kpi("Modeled payroll",money(p$Latest_Payroll_Millions),"Partial payroll snapshot"),fo_kpi("2027 projected revenue",money(x$Revenue_2027),"Model estimate"),fo_kpi("2027 projected attendance",fmt(x$Attendance_2027,0),"Model estimate"))})
+  output$team_profile_metrics<-renderUI({x<-club();p<-pay();fo_kpis(fo_kpi("2027 roster-based wins",fmt(fo_roster_strength(forecast(),fo_players)[match(id(),forecast()$Team_ID)]),"Provisional talent projection"),fo_kpi("Modeled payroll",money(p$Latest_Payroll_Millions),"Partial payroll snapshot"),fo_kpi("2027 projected revenue",money(x$Revenue_2027),"Model estimate"),fo_kpi("2027 projected attendance",fmt(x$Attendance_2027,0),"Model estimate"))})
   output$team_profile_wins<-renderPlotly({x<-club();z<-sc();plot_ly(x=c("2026 win rate × 162","2027 baseline forecast","Selected CBA scenario"),y=c(162*x$Win_Pct_2026,x$Expected_Wins_2027,z$Predicted_Wins),type="bar",marker=list(color=c("#647d90","#376f93","#286d5a"))) %>% layout(yaxis=list(title="Wins (162-game scale)",range=c(0,162)),xaxis=list(title=""),margin=list(b=80))})
   output$team_profile_cba<-renderDT({z<-sc();fields<-c("Original_Payroll_M","New_Payroll_M","Payroll_Change_M","Predicted_Wins","Change_Wins","Revenue_Change_M","CBT_Exposure_M","Low_Spending_Tax_M","Direct_Club_Effect_M");fields<-intersect(fields,names(z));fo_table(data.frame(Measure=fo_pretty_label(fields),Value=vapply(fields,function(k)fmt(z[[k]],2),character(1))),15)},server=FALSE)
   roster<-reactive({
     d<-fo_players;years<-d$Season[d$Season<2027];validate(need(length(years)>0,"No historical player data."))
-    y<-max(years);h<-d[d$Season==y & !is.na(d$Teams),,drop=FALSE];h<-h[grepl(paste0("(^|;)",id(),"(;|$)"),h$Teams),,drop=FALSE]
-    p<-d[d$Season==2027,,drop=FALSE];i<-match(h$ID,p$ID)
-    z<-data.frame(ID=h$ID,Player=h$Player,Position=h$Position,Historical_Teams=h$Teams,Historical_Season=y,PA=h$PA,IP=h$IP,OPS=h$OPS,ERA=h$ERA,hWAR=h$hWAR,Projected_Age=p$Age[i],Projected_PA=p$PA[i],Projected_IP=p$IP[i],Projected_hWAR=p$hWAR[i],Healthy_hWAR=p$Healthy_hWAR[i],check.names=FALSE)
+    y<-max(years)
+    h<-d[d$Season==y,,drop=FALSE]
+    p<-d[d$Season==2027 & !is.na(d$Teams),,drop=FALSE]
+    p<-p[grepl(paste0("(^|;)",id(),"(;|$)"),p$Teams),,drop=FALSE]
+    i<-match(p$ID,h$ID)
+    z<-data.frame(ID=p$ID,Player=p$Player,Position=p$Position,Historical_Teams=h$Teams[i],Historical_Season=h$Season[i],PA=h$PA[i],IP=h$IP[i],OPS=h$OPS[i],ERA=h$ERA[i],hWAR=h$hWAR[i],Projected_Age=p$Age,Projected_PA=p$PA,Projected_IP=p$IP,Projected_hWAR=p$hWAR,Healthy_hWAR=p$Healthy_hWAR,check.names=FALSE)
     z[order(-z$Projected_hWAR,na.last=TRUE),,drop=FALSE]
   })
-  output$team_profile_roster_note<-renderUI({z<-roster();fo_note(paste("Last available historical club appearances:",max(fo_players$Season[fo_players$Season<2027]),"| Not a verified current roster.",nrow(z),"players; projections are individual scenarios, not an official roster forecast."))})
+  output$team_profile_roster_note<-renderUI({z<-roster();fo_note(paste("Projected affiliation snapshot; last observed season:",max(fo_players$Season[fo_players$Season<2027]),"| Not a verified current roster.",nrow(z),"players; projections are individual scenarios, not an official roster forecast."))})
   output$team_profile_roster<-renderDT({z<-roster();z$Player<-vapply(seq_len(nrow(z)),function(i)as.character(tags$a(href="#",class="fo-player-link",`data-fo-player`=z$ID[i],z$Player[i])),character(1));z$ID<-NULL;fo_format_table(DT::datatable(z,rownames=FALSE,escape=-1,options=list(pageLength=20,scrollX=TRUE,order=list())),z)},server=FALSE)
   output$team_profile_finances<-renderDT({p<-pay();x<-club();fo_table(data.frame(Measure=c("2026 opening payroll baseline","Latest modeled payroll","Latest CBT proxy","2027 projected payroll","2026 estimated revenue","2027 projected revenue","2026 attendance","2027 projected attendance"),Value=c(money(p$Base_Payroll_Millions),money(p$Latest_Payroll_Millions),money(p$Latest_CBT_Millions),money(x$Projected_2027_Payroll_Millions),money(x$Revenue_2026),money(x$Revenue_2027),fmt(x$Attendance_2026,0),fmt(x$Attendance_2027,0))),10)},server=FALSE)
   output$team_profile_attendance<-renderPlotly({x<-club();plot_ly(x=c("2026","2027 projected"),y=c(x$Attendance_2026,x$Attendance_2027),type="bar",marker=list(color="#376f93")) %>% layout(yaxis=list(title="Attendance"),xaxis=list(title=""))})
