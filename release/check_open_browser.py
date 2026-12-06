@@ -45,7 +45,8 @@ try:
  visible("#fo_search").send_keys("Aaron Judge")
  click_fresh("#fo_leader_table a.fo-player-link","Aaron Judge")
  text("#fo_profile_identity","Aaron Judge");text("#fo_history thead","Healthy hWAR");visible("#fo_history tbody td")
- text("#fo_component_table","Total projected hWAR")
+ click_fresh("#fo_profile_tab a","Projections");text("#fo_component_table","Total projected hWAR")
+ click_fresh("#fo_profile_tab a","Stats")
  text("#fo_standard_bat_panel","Batting");text("#fo_standard_bat","Dataset total");text("#fo_standard_bat thead","OPS")
  visible("#fo_standard_summary .fo-kpi")
  click_fresh(".fo-shortcuts a","Back to player rankings")
@@ -54,10 +55,10 @@ try:
  Select(visible("#fo_year")).select_by_value("2027")
  w.until(lambda d: "Healthy hWAR" in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options])
  assert "OPS" not in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options]
- if "2026" in [e.get_attribute("value") for e in Select(visible("#fo_year")).options]:
-  Select(visible("#fo_year")).select_by_value("2026")
-  visible("#fo_leader_table a.fo-player-link")
-  print("PASS 2026 selectable in native leaderboard",flush=True)
+ assert "2026" in [e.get_attribute("value") for e in Select(visible("#fo_year")).options], "Missing 2026 season"
+ Select(visible("#fo_year")).select_by_value("2026")
+ visible("#fo_leader_table a.fo-player-link")
+ print("PASS 2026 selectable in native leaderboard",flush=True)
  Select(visible("#fo_year")).select_by_value("2025")
  w.until(lambda d:"OPS" in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options])
  assert "Healthy hWAR" not in [e.get_attribute("value") for e in Select(d.find_element(By.ID,"fo_sort")).options]
@@ -70,7 +71,7 @@ try:
  w.until(lambda d:len(d.find_elements(By.CSS_SELECTOR,"#fo_division_standings a.fo-team-link"))==30)
  click_fresh("#fo_division_standings a[data-fo-team=\"BAL\"]")
  text("#team_profile_identity","Baltimore Orioles");visible("#team_profile_wins .plotly")
- click_fresh("#team_profile_tabs a","Roster & projections");text("#team_profile_roster_note","Not a verified current roster");visible("#team_profile_roster a.fo-player-link")
+ click_fresh("#team_profile_tabs a","Roster");text("#team_profile_roster_note","Not a verified current roster");visible("#team_profile_roster a.fo-player-link")
  click_fresh("#team_profile_back");visible("#fo_division_standings")
  radio("nav_group","MLB Financial Data");radio("finance_tab","Live Payroll")
  click_fresh("#live_payroll_table a.fo-team-link","Baltimore Orioles");text("#team_profile_identity","Baltimore Orioles")
