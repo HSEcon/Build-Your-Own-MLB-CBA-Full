@@ -130,7 +130,7 @@ fo_leaders_ui <- function(teams) tagList(fo_css(),tags$script(HTML("document.add
     textOutput("fo_2026_summary"),DTOutput("fo_2026_table")),
   uiOutput("fo_leader_metrics"),
   div(class="fo-shortcuts",span("Explore the numbers"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','profiles',{priority:'event'});return false;","Find a player"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','research',{priority:'event'});return false;","How hWAR works")),
-  fo_panel(div(class="fo-controls",selectInput("fo_year","Season",fo_seasons,selected=if("2027"%in%fo_seasons)"2027" else unname(fo_seasons)[1],selectize=FALSE),selectInput("fo_team","Team",c("All teams"="ALL",teams)),selectInput("fo_role","Player type",c("All players","Position players","Pitchers","Two-way players","Unclassified"))),
+  fo_panel(div(class="fo-controls",selectInput("fo_year","Season",fo_seasons,selected=if("2026"%in%fo_seasons)"2026" else unname(fo_seasons)[1],selectize=FALSE),selectInput("fo_team","Team",c("All teams"="ALL",teams)),selectInput("fo_role","Player type",c("All players","Position players","Pitchers","Two-way players","Unclassified"))),
     div(class="fo-controls",selectInput("fo_sort","Sort by",fo_sort_choices(fo_players[fo_players$Season==(if(2027%in%fo_players$Season)2027 else if(length(fo_year_values))max(fo_year_values) else 2027),,drop=FALSE]),selected="Value",selectize=FALSE),textInput("fo_search","Search by player",""),downloadButton("fo_download","Download filtered CSV")),
     DTOutput("fo_leader_table"),p(class="fo-small","Click a player in the table to open their profile. Historical multi-team players appear under each team they played for; their full season totals are not split by club. 2027 OPS and ERA are hidden because they are not projections.")))
 fo_profile_ui <- function() tagList(
@@ -139,8 +139,9 @@ fo_profile_ui <- function() tagList(
   div(class="fo-shortcuts",span("Quick navigation"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','leaders',{priority:'event'});return false;","Back to player rankings"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','research',{priority:'event'});return false;","How hWAR works")),
   fo_profile_context_ui(),uiOutput("fo_profile_metrics"),
   tabsetPanel(id="fo_profile_tab",type="pills",
-    tabPanel("Overview",fo_standard_profile_ui(),fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="320px"),p(class="fo-small","2027 is a projection. Historical hWAR has incomplete defense coverage; healthy workload is a scenario, not an upper confidence bound.")),
-      fluidRow(column(6,fo_panel(h3("2027 projected value breakdown"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",plotlyOutput("fo_components",height="275px"),DTOutput("fo_component_table")),p(class="fo-small","The active forecast displays only measured or projected components available in the dataset; combined hitting value includes defense when separate projections are unavailable."))),column(6,fo_panel(h3("Season-by-season numbers"),DTOutput("fo_history")))),
+    tabPanel("Overview",fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="320px"),p(class="fo-small","2027 is a projection. Historical hWAR has incomplete defense coverage; healthy workload is a scenario, not an upper confidence bound.")),
+      fo_panel(h3("2027 Projection Breakdown"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_projection_cards"),DTOutput("fo_component_table")),p(class="fo-small","Expected value depends on playing time. Healthy and full-season rates are conditional scenarios, not confidence intervals. Fielding coverage is incomplete.")),
+      fo_panel(h3("Season-by-Season Numbers"),DTOutput("fo_history")),fo_standard_profile_ui(),
     fo_panel(h3("Historical run components"),DTOutput("fo_historical_components"),p(class="fo-small","Historical run components are displayed in runs, not wins. Missing fielding or park coverage is not a measured zero."))),
     tabPanel("Statistics",fo_profile_detail_ui()),
     tabPanel("Projection research",fo_projection_research_ui()),
@@ -153,7 +154,7 @@ fo_roster_ui <- function(teams) tagList(fo_title("FRONT OFFICE / WHAT-IF","Build
     column(7,uiOutput("fo_roster_metrics"),fo_panel(h3("Your selected players"),DTOutput("fo_selected")),fo_panel(h3("Economic impact"),DTOutput("fo_roster_econ")))),
   fo_panel(h3("Effect on all 30 clubs"),plotlyOutput("fo_roster_chart",height="310px"),p(class="fo-small","Incremental gains are centered across the league. The total expected wins stay at 2,430. This is a single-team replacement experiment, not a completed trade or schedule model.")))
 fo_schedule_ui <- function() tagList(fo_title("MODEL 7 / RESEARCH PREVIEW","Projected Standings","A team can have the same talent and a different expected record depending on who it plays."),
-  fo_note("The default schedule is synthetic. Upload a verified 162-game-per-club schedule to test actual matchups. Team strengths currently start from the Model 5 payroll forecast, not a verified full roster hWAR forecast."),
+  fo_note("The default schedule is synthetic. Upload a 162-game-per-club schedule to test actual matchups. When 2026 hWAR is installed, team strengths blend projected roster talent with regressed 2026 performance. Payroll-only forecasts remain separate. Reported affiliations and incomplete rosters are provisional."),
   fo_panel(div(class="fo-controls",fileInput("fo_schedule_file","Optional schedule CSV",accept=".csv"),sliderInput("fo_home_adv","Home field advantage (log odds)",0,.4,0,.02),downloadButton("fo_schedule_template","Download schedule template")),
     p(class="fo-small","CSV columns: Home, Away, Games. One row per ordered matchup; all club IDs must match the existing financial data and each club must play exactly 162 games.")),
   uiOutput("fo_schedule_metrics"),uiOutput("fo_division_standings"),fo_panel(h3("Schedule-adjusted wins"),plotlyOutput("fo_schedule_plot",height="620px")),fo_panel(h3("All clubs — schedule comparison"),DTOutput("fo_schedule_table")),
@@ -219,9 +220,9 @@ fo_defense_lab_server <- function(input,output) {
 
 fo_methods_ui <- function() tagList(
   if(fo_has_2026) research_section(11,"Model 6 — Player value (2026 research snapshot*)","Original independent hWAR research; provisional 2026 values and 2027 history-weighted forecasts.",
-    p("The reviewed snapshot preserves the existing historical estimates, 2026 calibrated defensive sensitivity estimates and revised 2027 expected and healthy workload scenarios. Hitting and pitching value reconcile to total hWAR. Position and defensive coverage differ by season and player; asterisks indicate provisional inputs or estimates, not measured DRS or OAA."),
+    p("The provisional snapshot preserves the public historical estimates, 2026 independently calculated hWAR and calibrated range estimates, and revised 2027 expected and healthy workload scenarios. The methods differ across the 2025–26 boundary; the career chart marks the break. Hitting and pitching value reconcile to total hWAR. Position and defensive coverage differ by season and player; asterisks indicate provisional inputs or estimates, not measured DRS or OAA."),
     p("The forecast estimates exposure-weighted rates separately for hitting and pitching using recent season histories, shrinkage, an explicit age adjustment and expected versus healthy workload. No player-specific overrides. Reported affiliations are partial; projected team labels are not an official roster."),
-    p("See the snapshot source, validation and attribution manifest for methodology, coverage, limitations and reviewed public display terms.")) else research_section(11,"Model 6 — Player value (open hWAR)","Independent estimates from reusable Retrosheet regular-season records, not published fWAR, bWAR, OAA or DRS.",
+    p("See the snapshot audit for source attribution, historical forecast testing and remaining source-reuse limitations. No official WAR, DRS or OAA is redistributed.")) else research_section(11,"Model 6 — Player value (open hWAR)","Independent estimates from reusable Retrosheet regular-season records, not published fWAR, bWAR, OAA or DRS.",
     div(class="research-finding",strong("Data coverage: "),"2015–2025 observed statistics. 2027 is a two-year scenario based on the last complete season, 2025. No 2026 observations or verified 2027 rosters are implied."),
     h4("Step 1 — Batting and baserunning"),
     formula_box("R_{bat}=\\sum_j w_j E_j-PA\\times\\overline{r}_{bat}"),
@@ -398,14 +399,16 @@ fo_server <- function(input,output,session,economic_forecast) {
   profile <- reactive({require_players();req(input$fo_player);x<-d[d$ID==input$fo_player,];x[order(x$Season),]})
   output$fo_profile_metrics <- renderUI({
     x<-profile();a<-x$hWAR[x$Season==fo_latest_observed];b<-x$hWAR[x$Season==2027];f<-function(v) if(length(v)&&is.finite(v[1])) fo_num(v[1],2) else "—"
-    fo_kpis(fo_kpi(paste0(fo_latest_observed," hWAR",if(fo_has_2026)"*" else ""),f(a),"See defense and park coverage"),fo_kpi("2027 hWAR",f(b),"Expected workload"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027]),"Workload scenario"))
+    fo_kpis(fo_kpi(paste0(fo_latest_observed," hWAR",if(fo_has_2026)"*" else ""),f(a),"See defense and park coverage"),fo_kpi("2027 hWAR",f(b),"Expected workload*"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027]),"Workload scenario"))
   })
   output$fo_career_plot <- renderPlotly({
     x<-profile();p<-plot_ly()
-    if(any(is.finite(x$hWAR[x$Season<2027]))) p<-add_trace(p,x=x$Season[x$Season<2027],y=x$hWAR[x$Season<2027],name="Historical hWAR (coverage varies)",type="scatter",mode="lines+markers",line=list(color="#2b5a78"))
+    if(any(is.finite(x$hWAR[x$Season<=2025]))) p<-add_trace(p,x=x$Season[x$Season<=2025],y=x$hWAR[x$Season<=2025],name="Historical hWAR",type="scatter",mode="lines+markers",line=list(color="#2b5a78",width=3),marker=list(size=6))
+    if(any(is.finite(x$hWAR[x$Season==2026]))) p<-add_trace(p,x=x$Season[x$Season==2026],y=x$hWAR[x$Season==2026],name="2026 hWAR*",type="scatter",mode="markers",marker=list(color="#2b5a78",size=11,symbol="circle-open"))
+    if(all(c(2026,2027)%in%x$Season))p<-add_trace(p,x=x$Season[x$Season>=2026],y=x$hWAR[x$Season>=2026],name="Forecast trajectory*",type="scatter",mode="lines",line=list(color="#b6794b",dash="dash"),showlegend=FALSE)
     if(any(is.finite(x$hWAR[x$Season==2027]))) p<-add_trace(p,x=x$Season[x$Season==2027],y=x$hWAR[x$Season==2027],name="Expected 2027",type="scatter",mode="markers",marker=list(color="#b6794b",size=12))
     if(any(is.finite(x$Healthy_hWAR))) p<-add_trace(p,x=x$Season,y=x$Healthy_hWAR,name="Healthy workload",type="scatter",mode="markers",marker=list(color="#38866c",size=10))
-    layout(p,xaxis=list(title="Season",dtick=1),yaxis=list(title="Wins above replacement"),legend=list(orientation="h"),margin=list(t=20))
+    layout(p,xaxis=list(title="",dtick=1),yaxis=list(title="hWAR",zeroline=TRUE),legend=list(orientation="h",y=-.19),margin=list(t=12,b=75),hovermode="closest",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff") %>% config(displaylogo=FALSE)
   })
   has_projection <- reactive({
     q<-profile();q<-q[q$Season==2027,,drop=FALSE]
@@ -424,9 +427,10 @@ fo_server <- function(input,output,session,economic_forecast) {
       data.frame(Component=c("Other hitting value (includes replacement)","Defense","Pitching"),Wins=c(q$Projected_Nondefense_Hitting_Wins,q$Projected_Defense_Wins,q$Pitching_hWAR))
     } else data.frame(Component=c("Hitting (includes available defense)","Pitching"),Wins=c(q$Hitting_hWAR,q$Pitching_hWAR))
   })
-  output$fo_components <- renderPlotly({
-    z<-projected_components();plot_ly(z,x=~Wins,y=~Component,type="bar",orientation="h",marker=list(color=ifelse(z$Wins<0,"#ba6057","#297451")),hovertemplate="%{y}: %{x:.2f} wins<extra></extra>") %>%
-      layout(xaxis=list(title="Wins above replacement"),yaxis=list(title="",automargin=TRUE),margin=list(t=10,l=15),showlegend=FALSE)
+  output$fo_projection_cards <- renderUI({
+    q<-profile();q<-q[q$Season==2027,,drop=FALSE];req(nrow(q)==1)
+    val<-function(k) if(k%in%names(q)&&is.finite(q[[k]][1]))fo_num(q[[k]][1],2)else "—"
+    fo_kpis(fo_kpi("Hitting Value",val("Hitting_hWAR"),"Includes available fielding"),fo_kpi("Pitching Value",val("Pitching_hWAR"),"Projected wins"),fo_kpi("Healthy Workload",val("Healthy_hWAR"),"Conditional scenario"),fo_kpi("Full-Season Rate",val("Full_Season_hWAR"),"Standardized workload, not expected wins"))
   })
   output$fo_component_table<-renderDT({
     z<-projected_components();z<-rbind(z,data.frame(Component="Total projected hWAR",Wins=sum(z$Wins)));z$Wins<-round(z$Wins,2);fo_table(z,5)
@@ -461,7 +465,7 @@ fo_server <- function(input,output,session,economic_forecast) {
   output$fo_roster_metrics<-renderUI({z<-roster();k<-z$k;fo_kpis(fo_kpi("Acquired hWAR",fo_num(sum(z$x$hWAR),2)),fo_kpi("Net wins added",fo_num(z$delta[k],2),"After displaced value"),fo_kpi("Projected wins",fo_num(z$w[k],1)),fo_kpi("Budget remaining",fo_money(input$fo_budget-z$payroll),"Negative means over budget"))})
   output$fo_roster_econ<-renderDT({z<-roster();k<-z$k;revenue<-z$rev[k]-z$f$Revenue_2027[k];fo_table(data.frame(Measure=c("Additional payroll","Additional attendance","Additional revenue","Revenue less additional payroll","Payroll per added win"),Estimate=c(fo_money(z$payroll),fo_num(z$att[k]-z$f$Attendance_2027[k],0),fo_money(revenue),fo_money(revenue-z$payroll),if(z$delta[k]>0) fo_money(z$payroll/z$delta[k]) else "—")),10)},server=FALSE)
   output$fo_roster_chart<-renderPlotly({z<-roster();plot_ly(x=z$f$Team_ID,y=z$delta,type="bar",marker=list(color=ifelse(z$delta>=0,"#376f93","#a7b4bf"))) %>% layout(yaxis=list(title="Expected win change"),xaxis=list(title="Club"),margin=list(t=15))})
-  schedule_ratings<-reactive({f<-economic_forecast();validate(need(nrow(f)==30,"Model 5 forecast unavailable."));fo_calibrate(f$Team_ID,f$Expected_Wins_2027)})
+  schedule_ratings<-reactive({f<-economic_forecast();validate(need(nrow(f)==30,"Model 5 forecast unavailable."));fo_calibrate(f$Team_ID,fo_roster_strength(f,fo_players))})
   output$fo_schedule_template<-downloadHandler(filename=function() "synthetic_schedule_template.csv",content=function(file) write.csv(fo_synthetic_schedule(economic_forecast()$Team_ID),file,row.names=FALSE))
   schedule<-reactive({
     f<-economic_forecast();r<-schedule_ratings();s<-fo_synthetic_schedule(f$Team_ID)
