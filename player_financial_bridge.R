@@ -1,13 +1,13 @@
 # Read-only research bridge. No saved payroll or CBA scenario is mutated.
 fo_profile_detail_ui <- function() fo_panel(h3("Stat Finder"),
   div(class="fo-controls",selectInput("fo_detail_year","Season",choices=NULL),selectInput("fo_detail_group","Stats",c("hWAR breakdown","Standard batting","Advanced batting","Batted ball and discipline","Standard pitching","Advanced pitching","Pitch arsenal","Fielding and baserunning","All available statistics")),downloadButton("fo_profile_export","Download player data")),
-  uiOutput("fo_detail_coverage"),DTOutput("fo_detail_table"),p(class="fo-small","Historical counting and rate statistics reflect the installed research dataset. Blank means unavailable or not applicable. 2027 is a scenario, not observed statistics."))
+  uiOutput("fo_detail_coverage"),DTOutput("fo_detail_table"),p(class="fo-small","— = unavailable. x2027 = forecast."))
 # Observed standard statistics, never projected totals.
 fo_standard_profile_ui <- function() fo_panel(
   h3("Season Stats"),
   uiOutput("fo_standard_coverage"),uiOutput("fo_standard_summary"),
   uiOutput("fo_standard_bat_panel"),uiOutput("fo_standard_pitch_panel"),uiOutput("fo_standard_field_panel"),
-  p(class="fo-small","Regular-season observations only. Multi-team season totals are combined. Career-window totals include only seasons in this dataset, not necessarily the entire MLB career. Rates use combined counts. IP uses baseball notation (.1 = one out, .2 = two outs); other model tables may use decimal innings. A dash means unavailable or not applicable."))
+  p(class="fo-small","Regular season · combined multi-team totals · career totals cover available seasons only. IP: .1 = one out; .2 = two outs."))
 fo_ip_notation <- function(outs) ifelse(is.na(outs),NA_character_,paste0(outs%/%3,".",outs%%3))
 fo_standard_table <- function(z,role) {
   stopifnot(!anyDuplicated(z[c("ID","Season")]))
@@ -62,7 +62,7 @@ fo_standard_dt <- function(d) {
 fo_standard_profile_server <- function(input,output,session) {
   hist<-reactive({req(input$fo_player);fo_players[fo_players$ID==input$fo_player & fo_players$Season<2027,,drop=FALSE]})
   bat<-reactive(fo_standard_table(hist(),"batting"));pitch<-reactive(fo_standard_table(hist(),"pitching"));field<-reactive(fo_standard_table(hist(),"fielding"))
-  output$fo_standard_coverage<-renderUI({z<-hist();if(!nrow(z))return(fo_note("No observed regular-season statistics for this player."));fo_note(paste("Observed seasons:",min(z$Season),"–",max(z$Season),"·",nrow(z),"seasons in dataset"))})
+  output$fo_standard_coverage<-renderUI({z<-hist();if(!nrow(z))return(fo_note("No observed regular-season statistics for this player."));fo_note(paste("Seasons:",min(z$Season),"–",max(z$Season),"·",nrow(z),"seasons in dataset"))})
   output$fo_standard_summary<-renderUI({
     z<-hist();if(!nrow(z))return(NULL)
     b<-bat();p<-pitch();f<-function(d,n,k=0) if(is.null(d)||!n%in%names(d))"—" else {x<-tail(d[[n]],1);if(is.numeric(x)&&is.finite(x))fo_num(x,k) else if(is.na(x))"—" else as.character(x)}
@@ -310,8 +310,8 @@ team_profile_ui <- function(teams) tagList(
   fo_panel(div(class="fo-controls",selectInput("team_profile_id","Club",teams,selected="BAL"),actionButton("team_profile_back","Back"))),
   uiOutput("team_profile_identity"),uiOutput("team_profile_metrics"),
   tabsetPanel(id="team_profile_tabs",type="pills",
-    tabPanel("Overview",fo_panel(h3("Record and forecast"),plotlyOutput("team_profile_wins",height="300px")),fo_panel(h3("Selected CBA scenario"),DTOutput("team_profile_cba"))),
-    tabPanel("Roster",fo_panel(uiOutput("team_profile_roster_note"),DTOutput("team_profile_roster"),p(class="fo-small","Click a player for their profile. Affiliations are provisional."))),
+    tabPanel("Overview",uiOutput("team_profile_rankings"),div(class="fo-team-overview-grid",fo_panel(h3("Club Outlook"),plotlyOutput("team_profile_wins",height="260px")),fo_panel(h3("Roster Leaders"),uiOutput("team_profile_top_players"))),fo_panel(h3("Selected CBA Scenario"),DTOutput("team_profile_cba"))),
+    tabPanel("Roster",fo_panel(uiOutput("team_profile_roster_note"),div(class="fo-controls",selectInput("team_roster_role","Position Group",c("All"="all","Hitters"="bat","Pitchers"="pit")),selectInput("team_roster_order","Sort By",c("x2027 hWAR"="Projected_hWAR","2026 hWAR"="hWAR","Healthy hWAR"="Healthy_hWAR","Age"="Projected_Age"))),DTOutput("team_profile_roster"),p(class="fo-small","Click a player for their profile. Affiliations are provisional."))),
     tabPanel("Finances",fo_panel(h3("Payroll and CBT snapshot"),DTOutput("team_profile_finances")),fo_panel(h3("Attendance and revenue"),plotlyOutput("team_profile_attendance",height="300px"),plotlyOutput("team_profile_revenue",height="300px"))),
     tabPanel("Transactions",fo_panel(h3("Reported signings and trades"),DTOutput("team_profile_transactions"),p(class="fo-small","Reviewed tracker only; not a complete transaction census.")))))
 team_profile_server <- function(input,output,session,base,forecast,payroll,simulation,signings,trades) {
@@ -331,8 +331,19 @@ team_profile_server <- function(input,output,session,base,forecast,payroll,simul
   sc<-reactive({x<-simulation()$team;x<-x[x$Team_ID==id(),,drop=FALSE];req(nrow(x)==1);x})
   fmt<-function(x,d=1)if(length(x)==1&&is.finite(x))fo_num(x,d)else "—"
   money<-function(x)if(length(x)==1&&is.finite(x))fo_money(x)else "—"
-  output$team_profile_identity<-renderUI({x<-club();fo_panel(h2(x$Team_Name),p(unname(fo_div[id()])),fo_note(paste("Financial snapshot:",x$Snapshot_Date,"| 2026 figures and 2027 model estimates; player coverage is separate.")))})
+  output$team_profile_identity<-renderUI({x<-club();div(class="fo-club-hero",div(class="fo-club-code",id()),div(h2(x$Team_Name),p(unname(fo_div[id()]))),div(class="fo-club-record",strong(paste0(round(162*x$Win_Pct_2026),"–",162-round(162*x$Win_Pct_2026))),span("2026 · 162-game scale")),div(class="fo-club-record",strong(paste0(round(fo_roster_strength(forecast(),fo_players)[match(id(),forecast()$Team_ID)]),"–",162-round(fo_roster_strength(forecast(),fo_players)[match(id(),forecast()$Team_ID)]))),span("x2027")))})
   output$team_profile_metrics<-renderUI({x<-club();p<-pay();fo_kpis(fo_kpi("x2027 Wins",fmt(fo_roster_strength(forecast(),fo_players)[match(id(),forecast()$Team_ID)]),"Provisional talent projection"),fo_kpi("Modeled payroll",money(p$Latest_Payroll_Millions),"Partial payroll snapshot"),fo_kpi("x2027 Revenue",money(x$Revenue_2027),"Model estimate"),fo_kpi("x2027 Attendance",fmt(x$Attendance_2027,0),"Model estimate"))})
+  output$team_profile_rankings<-renderUI({
+    f<-forecast();k<-match(id(),f$Team_ID);v<-fo_roster_strength(f,fo_players)
+    div(class="fo-team-rank-grid",fo_kpi("MLB Rank",paste0(rank(-v,ties.method="min")[k],"/30"),"x2027 wins"),
+      fo_kpi("Division Rank",paste0(rank(-v[fo_div[f$Team_ID]==fo_div[id()]],ties.method="min")[match(id(),f$Team_ID[fo_div[f$Team_ID]==fo_div[id()]])],"/5"),"x2027 wins"),
+      fo_kpi("Payroll Efficiency",fo_num((f$Win_Pct_2026[k]/.5)/(f$Payroll_2026_Millions[k]/mean(f$Payroll_2026_Millions)),2),"Model 3 · relative winning / relative payroll"),
+      fo_kpi("Wins per $100M",fo_num(100*162*f$Win_Pct_2026[k]/f$Payroll_2026_Millions[k],1),"2026"))
+  })
+  output$team_profile_top_players<-renderUI({
+    z<-head(roster(),5);if(!nrow(z))return(fo_note("No covered players."))
+    tagList(lapply(seq_len(nrow(z)),function(i)div(class="fo-top-player",span(class="fo-rank-index",i),div(tags$a(href="#",class="fo-player-link",`data-fo-player`=z$ID[i],z$Player[i]),p(z$Position[i])),strong(fo_num(z$Projected_hWAR[i],1)),span("hWAR"))))
+  })
   output$team_profile_wins<-renderPlotly({x<-club();z<-sc();plot_ly(x=c("2026","x2027","CBA Scenario"),y=c(162*x$Win_Pct_2026,fo_roster_strength(forecast(),fo_players)[match(id(),forecast()$Team_ID)],z$Predicted_Wins),type="scatter",mode="markers",marker=list(size=9,color=c("#647d90","#376f93","#286d5a"))) %>% layout(yaxis=list(title="Wins (162-game scale)",range=c(0,162)),xaxis=list(title=""),margin=list(b=80))})
   output$team_profile_cba<-renderDT({z<-sc();fields<-c("Original_Payroll_M","New_Payroll_M","Payroll_Change_M","Predicted_Wins","Change_Wins","Revenue_Change_M","CBT_Exposure_M","Low_Spending_Tax_M","Direct_Club_Effect_M");fields<-intersect(fields,names(z));fo_table(data.frame(Measure=fo_pretty_label(fields),Value=vapply(fields,function(k)fmt(z[[k]],2),character(1))),15)},server=FALSE)
   roster<-reactive({
@@ -346,7 +357,7 @@ team_profile_server <- function(input,output,session,base,forecast,payroll,simul
     z[order(-z$Projected_hWAR,na.last=TRUE),,drop=FALSE]
   })
   output$team_profile_roster_note<-renderUI({z<-roster();fo_note(paste("Player data through",max(fo_players$Season[fo_players$Season<2027]),"| Not a verified current roster.",nrow(z),"players."))})
-  output$team_profile_roster<-renderDT({z<-roster();z$Player<-vapply(seq_len(nrow(z)),function(i)as.character(tags$a(href="#",class="fo-player-link",`data-fo-player`=z$ID[i],z$Player[i])),character(1));z$ID<-NULL;z<-z[,c("Player","Position","Projected_Age","hWAR","Projected_hWAR","Healthy_hWAR","Projected_PA","Projected_IP","Historical_Teams","Historical_Season"),drop=FALSE];fo_format_table(DT::datatable(z,colnames=c("Player","Pos","Age","2026 hWAR*","x2027 hWAR","Healthy hWAR","xPA","xIP","2026 Team","Season"),rownames=FALSE,escape=-1,options=list(pageLength=25,scrollX=TRUE,order=list())),z)},server=FALSE)
+  output$team_profile_roster<-renderDT({z<-roster();req(input$team_roster_role,input$team_roster_order);if(input$team_roster_role=="bat")z<-z[which(z$Projected_PA>0),,drop=FALSE];if(input$team_roster_role=="pit")z<-z[which(z$Projected_IP>0),,drop=FALSE];z<-z[order(if(input$team_roster_order=="Projected_Age")z[[input$team_roster_order]]else -z[[input$team_roster_order]],na.last=TRUE),,drop=FALSE];z$Player<-vapply(seq_len(nrow(z)),function(i)as.character(tags$a(href="#",class="fo-player-link",`data-fo-player`=z$ID[i],z$Player[i])),character(1));z$ID<-NULL;z<-z[,c("Player","Position","Projected_Age","hWAR","Projected_hWAR","Healthy_hWAR","Projected_PA","Projected_IP","Historical_Teams","Historical_Season"),drop=FALSE];fo_format_table(DT::datatable(z,colnames=c("Player","Pos","Age","2026 hWAR*","x2027 hWAR","Healthy hWAR","xPA","xIP","2026 Team","Season"),rownames=FALSE,escape=-1,options=list(pageLength=25,scrollX=TRUE,order=list())),z)},server=FALSE)
   output$team_profile_finances<-renderDT({p<-pay();x<-club();fo_table(data.frame(Measure=c("2026 opening payroll baseline","Latest modeled payroll","Latest CBT proxy","2027 projected payroll","2026 estimated revenue","2027 projected revenue","2026 attendance","2027 projected attendance"),Value=c(money(p$Base_Payroll_Millions),money(p$Latest_Payroll_Millions),money(p$Latest_CBT_Millions),money(x$Projected_2027_Payroll_Millions),money(x$Revenue_2026),money(x$Revenue_2027),fmt(x$Attendance_2026,0),fmt(x$Attendance_2027,0))),10)},server=FALSE)
   output$team_profile_attendance<-renderPlotly({x<-club();plot_ly(x=c("2026","x2027"),y=c(x$Attendance_2026,x$Attendance_2027),type="scatter",mode="lines+markers",line=list(color="#376f93",width=2),marker=list(size=8,color="#376f93")) %>% layout(yaxis=list(title="Attendance"),xaxis=list(title=""))})
   output$team_profile_revenue<-renderPlotly({x<-club();plot_ly(x=c("2026*","x2027"),y=c(x$Revenue_2026,x$Revenue_2027),type="scatter",mode="lines+markers",line=list(color="#286d5a",width=2),marker=list(size=8,color="#286d5a")) %>% layout(yaxis=list(title="Revenue ($M)"),xaxis=list(title=""))})
