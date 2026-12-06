@@ -972,6 +972,35 @@ ui <- fluidPage(
         .modal-dialog { max-width:95vw; }.modal-body { max-height:70vh;overflow-y:auto; }
         @media(max-width:900px) {.trade-sides{grid-template-columns:1fr}}
 
+        /* Baseball analytics workspace: crisp scorecards, field-green accents and responsive grids. */
+        .results-col { background:#f4f6f8; }
+        .dashboard-panel { border:1px solid #dce3e9; border-radius:10px; box-shadow:0 2px 10px #1831490b; }
+        .dashboard-panel h3 { color:#19364c; font-size:17px; font-weight:700; letter-spacing:-.2px; margin-top:4px; }
+        .page-head { padding:12px 2px 5px; }
+        .page-head h2 { font-size:clamp(24px,2.7vw,34px); font-weight:750; letter-spacing:-.7px; }
+        .section-nav { background:#fff; box-shadow:0 2px 5px #142b4309; }
+        .section-nav label:hover { color:#245d91; }
+        .nav-pills>li>a { font-weight:650;border-radius:6px; }
+        .nav-pills>li.active>a { background:#173b53!important; color:#fff!important; }
+        .fo-club-hero { display:flex;align-items:center;gap:20px;flex-wrap:wrap;background:linear-gradient(120deg,#142b43,#224e59);color:#fff;border-radius:12px;padding:22px;margin:12px 0 16px; }
+        .fo-club-hero h2 { margin:0 0 4px;font-size:28px;font-weight:750;letter-spacing:-.5px; }
+        .fo-club-hero p { margin:0;color:#d5e5e9; }
+        .fo-club-code { display:grid;place-items:center;border:1px solid #ffffff70;border-radius:10px;background:#ffffff15;min-width:68px;height:64px;font-size:22px;font-weight:800;letter-spacing:1px; }
+        .fo-club-record { margin-left:auto;display:flex;flex-direction:column;align-items:center;min-width:85px; }
+        .fo-club-record strong {font-size:28px;font-variant-numeric:tabular-nums; }
+        .fo-club-record span {font-size:11px;color:#d5e5e9; }
+        .fo-team-rank-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0; }
+        .fo-team-overview-grid {display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px;}
+        .fo-team-overview-grid .fo-panel {margin-top:0;min-width:0;}
+        .fo-top-player {display:grid;grid-template-columns:24px minmax(80px,1fr) 45px 37px;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e6ebef;}
+        .fo-top-player:last-child {border:0}.fo-top-player p {font-size:11px;color:#62798c;margin:2px 0 0}.fo-top-player strong {text-align:right;font-size:17px;color:#286d5a}
+        .fo-rank-index {color:#61798d;font-size:12px;font-weight:700;}
+        .fo-team-rank-grid .fo-kpi {border-top:3px solid #347e68;}
+        .dataTables_wrapper .dataTables_filter input,.dataTables_wrapper .dataTables_length select {border:1px solid #ccd8e0;border-radius:5px;padding:5px 7px;}
+        .btn:focus-visible,a:focus-visible {outline:2px solid #367fb0;outline-offset:2px;}
+        @media(max-width:900px){.fo-team-overview-grid{grid-template-columns:1fr}.fo-team-rank-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fo-club-hero{gap:12px;padding:16px}.fo-club-record{margin-left:0}.fo-club-hero h2{font-size:23px}}
+        @media(max-width:480px){.fo-team-rank-grid{grid-template-columns:1fr}.fo-percent-row{grid-template-columns:85px minmax(35px,1fr) 38px 48px;gap:5px}}
+
         /* Compact sports-analytics masthead; use real data, not ornamental metrics. */
         .app-header { display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 25px 0;background:linear-gradient(112deg,#142b43,#173b53);border-bottom:3px solid #7095b6; }
         .brand-lockup { display:flex;align-items:center;gap:12px;padding-bottom:12px;min-width:0; }
