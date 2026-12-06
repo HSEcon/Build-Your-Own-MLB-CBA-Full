@@ -45,6 +45,10 @@ try:
  visible("#fo_search").send_keys("Aaron Judge")
  click_fresh("#fo_leader_table a.fo-player-link","Aaron Judge")
  text("#fo_profile_identity","Aaron Judge");text("#fo_history thead","Healthy hWAR");visible("#fo_history tbody td")
+ assert not any(__import__("re").fullmatch(r"2,0[0-9]{2}",row.find_elements(By.TAG_NAME,"td")[0].text.strip()) for row in d.find_elements(By.CSS_SELECTOR,"#fo_history tbody tr") if row.find_elements(By.TAG_NAME,"td")), "Comma in numeric season column"
+ visible("#fo_season_highlights .fo-kpi")
+ visible("#fo_percentiles .fo-percent-row")
+
  click_fresh("#fo_profile_tab a","Projections");text("#fo_component_table","Total projected hWAR")
  click_fresh("#fo_profile_tab a","Stats")
  text("#fo_standard_bat_panel","Batting");text("#fo_standard_bat","Dataset total");text("#fo_standard_bat thead","OPS")
