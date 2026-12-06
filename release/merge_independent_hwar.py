@@ -84,7 +84,7 @@ def merge():
     # Use latest dated transactions, preserve historical team record.
     events=[]
     for r in sign:
-        if r["Status"].lower() in ("official signing","reported agreement","re-signed","accepted qualifying offer"):
+        if r["Status"].lower() in ("official signing","reported agreement","re-signed","accepted qualifying offer","waiver claim"):
             events.append((r["Reported_Date"],r["Player"],r["New_Team_ID"],r["Status"],r["Source_URL"]))
     for r in trades:
         if r["Status"].lower() in ("official trade","reported trade"):
@@ -98,6 +98,32 @@ def merge():
             r=found[0]
             r["Teams"]=club;r["Affiliation_Status"]=status+" (reported; roster slot not guaranteed)"
             r["Affiliation_Source"]=source;r["Affiliation_Date"]=date;moved+=1
+    # Incorporate reviewed additions in the actual tracker; minor-league
+    # agreements and waiver claims are identified separately, not salary events.
+    def pack(name,rows):
+        entry=next(f for f in bundle if f["name"]==name)
+        fields=list(csv.DictReader(io.StringIO(entry["content"])).fieldnames)
+        stream=io.StringIO()
+        writer=csv.DictWriter(stream,fieldnames=fields,extrasaction="ignore")
+        writer.writeheader();writer.writerows(rows);entry["content"]=stream.getvalue()
+    sk={(norm(r["Player"]),r["New_Team_ID"]) for r in sign}
+    tk={(norm(r["Player"]),r["From_Team_ID"],r["To_Team_ID"]) for r in trades}
+    added_s=added_t=0
+    for e in extra:
+        name=e["Player"];date=e["Date"];frm=e["From"];to=e["To"];status=e["Status"]
+        key=norm(name)
+        if status=="Official trade":
+            if (key,frm,to) in tk:continue
+            pair="-".join(sorted([frm.lower(),to.lower()]))
+            deal="2026-12-01-"+pair
+            trades.append(dict(Trade_ID=deal,Movement_ID=deal+"-"+key,Payroll_Season="2027",Transaction_Date=date,Player=name,From_Team_ID=frm,To_Team_ID=to,Status=status,Snapshot_Reconciliation="Unreconciled",Deal_Notes="Confirmed movement; salary/CBT not reconciled. Prospect value may be unavailable.",Source="MLB.com",Source_URL=e["Source"]))
+            tk.add((key,frm,to));added_t+=1
+        elif (key,to) not in sk:
+            sign.append(dict(Signing_ID="2026-"+key,Player=name,Position=e["Position"],Previous_Team_ID=frm,New_Team_ID=to,Reported_Date=date,Status=status,Source="MLB.com tracker; date is review snapshot unless independently established; salary and CBT not reconciled.",Source_URL=e["Source"]))
+            sk.add((key,to));added_s+=1
+    pack("data/free_agency_tracker.csv",sign);pack("data/trade_history.csv",trades)
+    (ROOT/"site"/"app.json").write_text(json.dumps(bundle,ensure_ascii=False,separators=(",",":")))
+    print("Additional tracker rows",added_s,added_t)
     # Retain all historical seasons, but mark the methodology break.
     for r in history:r["Model_Version"]="Historical Retrosheet hWAR (recorded-error proxy)"
     allrows=history+current+forecasts
