@@ -36,7 +36,7 @@ fo_css <- function() tags$style(HTML("
 .fo-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 20px}
 .fo-kpi{background:white;border:1px solid #d7e2e9;border-radius:8px;padding:16px;min-width:0}
 .fo-label{font-size:12px;color:#61798d;font-weight:600}.fo-value{overflow-wrap:anywhere;font-size:25px;font-weight:700;color:#203c53;margin:5px 0;letter-spacing:-.6px}.fo-caption{font-size:11px;color:#607589;line-height:1.4}
-.fo-profile-search{max-width:520px}.fo-profile-head{background:#fff;border:1px solid #d7e2e9;border-top:4px solid #286d5a;border-radius:10px;padding:18px 22px;margin:14px 0;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}.fo-profile-head h2{font-size:32px;margin:4px 0}.fo-profile-head p{margin:4px 0;color:#61798d}.fo-profile-head>.fo-small{flex-basis:100%}.fo-profile-facts{display:flex;gap:24px;flex-wrap:wrap}.fo-profile-facts div{display:flex;flex-direction:column;gap:5px}.fo-profile-facts span{font-size:12px;color:#61798d}.fo-profile-facts strong{font-size:19px;color:#203c53}.fo-player-link,.fo-transaction-link{font-weight:650;color:#20684e;text-decoration:underline;text-underline-offset:2px}.fo-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:8px 0 15px;padding:10px 14px;background:#f4f8f6;border:1px solid #dbe8e2;border-radius:7px;font-size:13px}.fo-shortcuts span{font-weight:650;color:#385e50}.fo-shortcuts a{color:#20684e;font-weight:650;text-decoration:underline}.fo-panel .dataTables_wrapper thead th{background:#233e50;color:white;border-bottom:2px solid #306c56;font-size:12px;white-space:nowrap}.fo-panel .dataTables_wrapper tbody td{font-variant-numeric:tabular-nums;vertical-align:middle}.fo-panel .dataTables_wrapper tbody tr:hover td{background-color:#eaf2ee}.fo-panel .nav-pills>li.active>a{background:#276b54}.fo-panel{min-width:0}.fo-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.fo-panel .form-group{width:100%}.fo-small{font-size:12px;color:#62798c}
+.fo-profile-search{max-width:520px}.fo-profile-nav .nav-pills{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #dbe3e8;padding:5px 0 9px;margin-bottom:12px}.fo-profile-nav .nav-pills>li>a{font-weight:650;border-radius:5px;padding:8px 17px;color:#35556b}.fo-profile-nav .nav-pills>li.active>a{background:#253f52;color:white}.fo-profile-nav .tab-pane>.fo-panel{margin-top:10px}.page-head p:empty,.fo-caption:empty{display:none}.fo-profile-head{background:#fff;border:1px solid #d7e2e9;border-top:4px solid #286d5a;border-radius:10px;padding:18px 22px;margin:14px 0;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}.fo-profile-head h2{font-size:32px;margin:4px 0}.fo-profile-head p{margin:4px 0;color:#61798d}.fo-profile-head>.fo-small{flex-basis:100%}.fo-profile-facts{display:flex;gap:24px;flex-wrap:wrap}.fo-profile-facts div{display:flex;flex-direction:column;gap:5px}.fo-profile-facts span{font-size:12px;color:#61798d}.fo-profile-facts strong{font-size:19px;color:#203c53}.fo-player-link,.fo-transaction-link{font-weight:650;color:#20684e;text-decoration:underline;text-underline-offset:2px}.fo-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:8px 0 15px;padding:10px 14px;background:#f4f8f6;border:1px solid #dbe8e2;border-radius:7px;font-size:13px}.fo-shortcuts span{font-weight:650;color:#385e50}.fo-shortcuts a{color:#20684e;font-weight:650;text-decoration:underline}.fo-panel .dataTables_wrapper thead th{background:#233e50;color:white;border-bottom:2px solid #306c56;font-size:12px;white-space:nowrap}.fo-panel .dataTables_wrapper tbody td{font-variant-numeric:tabular-nums;vertical-align:middle}.fo-panel .dataTables_wrapper tbody tr:hover td{background-color:#eaf2ee}.fo-panel .nav-pills>li.active>a{background:#276b54}.fo-panel{min-width:0}.fo-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.fo-panel .form-group{width:100%}.fo-small{font-size:12px;color:#62798c}
 .fo-math{background:#f5f8fa;border:1px solid #d7e2e9;padding:12px;border-radius:5px;font-family:monospace;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:850px){.fo-kpis,.fo-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.fo-kpis,.fo-controls{grid-template-columns:1fr}}
 "))
@@ -111,7 +111,7 @@ fo_name_link <- function(name,team=NULL) {
   span(name,title="No unique player profile in the current dataset")
 }
 fo_year_values <- sort(unique(fo_players$Season),decreasing=TRUE)
-fo_seasons <- setNames(as.character(fo_year_values),paste(fo_year_values,ifelse(fo_year_values>=2027,"scenario",ifelse(fo_year_values==2026,"provisional estimate*","historical"))))
+fo_seasons <- setNames(as.character(fo_year_values),ifelse(fo_year_values==2027,"x2027",ifelse(fo_year_values==2026,"2026*",as.character(fo_year_values))))
 fo_role_class <- function(d) {
   pos<-ifelse(is.na(d$Position),"",toupper(d$Position));pa<-ifelse(is.finite(d$PA),d$PA,0);ip<-ifelse(is.finite(d$IP),d$IP,0)
   ifelse(pos=="TWP","Two-way players",ifelse(pos=="P","Pitchers",ifelse(pos%in%c("C","1B","2B","3B","SS","LF","CF","RF","DH","OF","IF"),"Position players",ifelse(pa>=100&ip>=20,"Two-way players",ifelse(ip>0&pa<100,"Pitchers",ifelse(pa>0,"Position players","Unclassified"))))))
@@ -121,8 +121,8 @@ fo_sort_choices <- function(x) {
   c("Value",names(fields)[names(fields)!="Value" & vapply(fields,function(k)k%in%names(x)&&any(is.finite(x[[k]])),logical(1))])
 }
 fo_leaders_ui <- function(teams) tagList(fo_css(),tags$script(HTML("document.addEventListener('click',function(e){var a=e.target.closest('a.fo-player-link');if(!a)return;e.preventDefault();e.stopPropagation();var id=a.getAttribute('data-fo-player');if(window.Shiny && id)Shiny.setInputValue('fo_open_player',String(id),{priority:'event'});},true);")),
-  fo_title("MODEL 6 / PLAYER ANALYTICS","hWAR Leaders","Find the best players in baseball. Compare seasons, filter by team and see how much value comes from hitting and pitching."),
-  fo_note(if(fo_has_2026) "2026 hWAR*: original provisional player-value estimates with coverage limitations. 2027 is a history-weighted forecast using 2026 performance and partial reported affiliation updates, not verified rosters." else "Open-data hWAR. Historical data end in 2025; 2027 is a two-year scenario using 2025 affiliations, not verified rosters. Individual fielding uses a recorded-error proxy only; no range or park adjustment. Missing forecasts are not zero player value."),
+  fo_title("MODEL 6 / PLAYER ANALYTICS","hWAR Leaders","Compare players by season, team and position."),
+  fo_note(if(fo_has_2026) "* Provisional · x = projection. See How hWAR works for coverage." else "Open-data hWAR. Historical data end in 2025; 2027 is a two-year scenario using 2025 affiliations, not verified rosters. Individual fielding uses a recorded-error proxy only; no range or park adjustment. Missing forecasts are not zero player value."),
   if(!fo_has_2026) tags$details(class="fo-panel",tags$summary("2026 hWAR — private research preview"),
     p("The saved 2026 research results are not included in this public data bundle. Load the original candidate CSV to explore your provisional rankings in this browser session. This does not alter public rankings, forecasts, rosters or trade calculations."),
     fileInput("fo_2026_candidate","2026 hWAR candidate CSV",accept=".csv"),
@@ -132,20 +132,19 @@ fo_leaders_ui <- function(teams) tagList(fo_css(),tags$script(HTML("document.add
   div(class="fo-shortcuts",span("Explore the numbers"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','profiles',{priority:'event'});return false;","Find a player"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','research',{priority:'event'});return false;","How hWAR works")),
   fo_panel(div(class="fo-controls",selectInput("fo_year","Season",fo_seasons,selected=if("2026"%in%fo_seasons)"2026" else unname(fo_seasons)[1],selectize=FALSE),selectInput("fo_team","Team",c("All teams"="ALL",teams)),selectInput("fo_role","Player type",c("All players","Position players","Pitchers","Two-way players","Unclassified"))),
     div(class="fo-controls",selectInput("fo_sort","Sort by",fo_sort_choices(fo_players[fo_players$Season==(if(2027%in%fo_players$Season)2027 else if(length(fo_year_values))max(fo_year_values) else 2027),,drop=FALSE]),selected="Value",selectize=FALSE),textInput("fo_search","Search by player",""),downloadButton("fo_download","Download filtered CSV")),
-    DTOutput("fo_leader_table"),p(class="fo-small","Click a player in the table to open their profile. Historical multi-team players appear under each team they played for; their full season totals are not split by club. 2027 OPS and ERA are hidden because they are not projections.")))
+    DTOutput("fo_leader_table"),p(class="fo-small","Click a player for their profile. Multi-team seasons show combined totals.")))
 fo_profile_ui <- function() tagList(
-  fo_title("MODEL 6 / PLAYER ANALYTICS","Player Profiles","Explore player value, career statistics and the economics of player movement."),
+  fo_title("MODEL 6 / PLAYER ANALYTICS","Player Profiles",""),
   div(class="fo-profile-search",selectizeInput("fo_player","Find a player",choices=fo_choices(fo_players),selected=fo_default_player())),
   div(class="fo-shortcuts",span("Quick navigation"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','leaders',{priority:'event'});return false;","Back to player rankings"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','research',{priority:'event'});return false;","How hWAR works")),
   fo_profile_context_ui(),uiOutput("fo_profile_metrics"),
-  tabsetPanel(id="fo_profile_tab",type="pills",
-    tabPanel("Overview",fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="320px"),p(class="fo-small","2027 is a projection. Historical hWAR has incomplete defense coverage; healthy workload is a scenario, not an upper confidence bound.")),
-      fo_panel(h3("2027 Projection Breakdown"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_projection_cards"),DTOutput("fo_component_table")),p(class="fo-small","Expected value depends on playing time. Healthy and full-season rates are conditional scenarios, not confidence intervals. Fielding coverage is incomplete.")),
-      fo_panel(h3("Season-by-Season Numbers"),DTOutput("fo_history")),fo_standard_profile_ui(),
-    fo_panel(h3("Historical run components"),DTOutput("fo_historical_components"),p(class="fo-small","Historical run components are displayed in runs, not wins. Missing fielding or park coverage is not a measured zero."))),
-    tabPanel("Statistics",fo_profile_detail_ui()),
-    tabPanel("Projection research",fo_projection_research_ui()),
-    tabPanel("Transactions & contracts",fo_related_ui())))
+  div(class="fo-profile-nav",tabsetPanel(id="fo_profile_tab",type="pills",
+    tabPanel("Overview",fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="280px"),p(class="fo-small","* Provisional · x = projection. Methods differ across 2025–26.")),
+      fo_panel(h3("Season by Season"),DTOutput("fo_history"))),
+    tabPanel("Stats",fo_standard_profile_ui(),fo_profile_detail_ui(),fo_panel(h3("Run Components"),DTOutput("fo_historical_components"),p(class="fo-small","Runs, not wins. Missing coverage is not zero."))),
+    tabPanel("Projections",fo_panel(h3("x2027 hWAR"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_projection_cards"),DTOutput("fo_component_table"))),fo_projection_research_ui()),
+    tabPanel("Transactions",fo_related_ui()))))
+
 fo_roster_ui <- function(teams) tagList(fo_title("FRONT OFFICE / WHAT-IF","Build Your Own Roster","Pick a team, make hypothetical moves and see what they do to wins, payroll and revenue."),
   fo_note("This is a sandbox, not a live free-agent list. Players are selectable regardless of contract status. Enter the production and salary you would replace. Existing payroll-based forecasts remain unchanged."),
   fluidRow(column(5,fo_panel(selectInput("fo_club","Your team",teams,selected="BAL"),selectizeInput("fo_add","Players to acquire",choices=NULL,multiple=TRUE),
@@ -363,7 +362,7 @@ fo_server <- function(input,output,session,economic_forecast) {
   })
   output$fo_leader_metrics <- renderUI({
     x<-leaders();z<-x[is.finite(x$Value),];lead<-if(nrow(z)) z[which.max(z$Value),] else NULL
-    fo_kpis(fo_kpi("Players",nrow(x),"Filtered results"),fo_kpi("Valued players",nrow(z),"Non-missing estimates"),fo_kpi("hWAR leader",if(is.null(lead)) "—" else fo_num(lead$Value,2),if(is.null(lead)) "No calculated values" else lead$Player),fo_kpi("Season",input$fo_year,if(input$fo_year=="2027") "Preliminary projection" else "Historical results"))
+    fo_kpis(fo_kpi("Players",nrow(x)),fo_kpi("hWAR leader",if(is.null(lead)) "—" else fo_num(lead$Value,2),if(is.null(lead)) "No calculated values" else lead$Player),fo_kpi("Season",if(input$fo_year=="2027") "x2027" else if(input$fo_year=="2026") "2026*" else input$fo_year))
   })
   output$fo_leader_table <- renderDT({
     x<-leaders(); hist<-as.integer(input$fo_year)<2027
@@ -399,15 +398,15 @@ fo_server <- function(input,output,session,economic_forecast) {
   profile <- reactive({require_players();req(input$fo_player);x<-d[d$ID==input$fo_player,];x[order(x$Season),]})
   output$fo_profile_metrics <- renderUI({
     x<-profile();a<-x$hWAR[x$Season==fo_latest_observed];b<-x$hWAR[x$Season==2027];f<-function(v) if(length(v)&&is.finite(v[1])) fo_num(v[1],2) else "—"
-    fo_kpis(fo_kpi(paste0(fo_latest_observed," hWAR",if(fo_has_2026)"*" else ""),f(a),"See defense and park coverage"),fo_kpi("2027 hWAR",f(b),"Expected workload*"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027]),"Workload scenario"))
+    fo_kpis(fo_kpi(paste0(fo_latest_observed," hWAR",if(fo_has_2026)"*" else ""),f(a),"See defense and park coverage"),fo_kpi("x2027 hWAR",f(b),"Expected"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027])))
   })
   output$fo_career_plot <- renderPlotly({
     x<-profile();p<-plot_ly()
-    if(any(is.finite(x$hWAR[x$Season<=2025]))) p<-add_trace(p,x=x$Season[x$Season<=2025],y=x$hWAR[x$Season<=2025],name="Historical hWAR",type="scatter",mode="lines+markers",line=list(color="#2b5a78",width=3),marker=list(size=6))
+    if(any(is.finite(x$hWAR[x$Season<=2025]))) p<-add_trace(p,x=x$Season[x$Season<=2025],y=x$hWAR[x$Season<=2025],name="hWAR",type="scatter",mode="lines+markers",line=list(color="#2b5a78",width=3),marker=list(size=6))
     if(any(is.finite(x$hWAR[x$Season==2026]))) p<-add_trace(p,x=x$Season[x$Season==2026],y=x$hWAR[x$Season==2026],name="2026 hWAR*",type="scatter",mode="markers",marker=list(color="#2b5a78",size=11,symbol="circle-open"))
     if(all(c(2026,2027)%in%x$Season))p<-add_trace(p,x=x$Season[x$Season>=2026],y=x$hWAR[x$Season>=2026],name="Forecast trajectory*",type="scatter",mode="lines",line=list(color="#b6794b",dash="dash"),showlegend=FALSE)
-    if(any(is.finite(x$hWAR[x$Season==2027]))) p<-add_trace(p,x=x$Season[x$Season==2027],y=x$hWAR[x$Season==2027],name="Expected 2027",type="scatter",mode="markers",marker=list(color="#b6794b",size=12))
-    if(any(is.finite(x$Healthy_hWAR))) p<-add_trace(p,x=x$Season,y=x$Healthy_hWAR,name="Healthy workload",type="scatter",mode="markers",marker=list(color="#38866c",size=10))
+    if(any(is.finite(x$hWAR[x$Season==2027]))) p<-add_trace(p,x=x$Season[x$Season==2027],y=x$hWAR[x$Season==2027],name="x2027",type="scatter",mode="markers",marker=list(color="#b6794b",size=12))
+    if(any(is.finite(x$Healthy_hWAR))) p<-add_trace(p,x=x$Season,y=x$Healthy_hWAR,name="Healthy",type="scatter",mode="markers",marker=list(color="#38866c",size=10))
     layout(p,xaxis=list(title="",dtick=1),yaxis=list(title="hWAR",zeroline=TRUE),legend=list(orientation="h",y=-.19),margin=list(t=12,b=75),hovermode="closest",paper_bgcolor="#ffffff",plot_bgcolor="#ffffff") %>% config(displaylogo=FALSE)
   })
   has_projection <- reactive({
