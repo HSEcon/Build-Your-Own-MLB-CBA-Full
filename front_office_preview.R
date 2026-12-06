@@ -36,7 +36,7 @@ fo_css <- function() tags$style(HTML("
 .fo-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 20px}
 .fo-kpi{background:white;border:1px solid #d7e2e9;border-radius:8px;padding:16px;min-width:0}
 .fo-label{font-size:12px;color:#61798d;font-weight:600}.fo-value{overflow-wrap:anywhere;font-size:25px;font-weight:700;color:#203c53;margin:5px 0;letter-spacing:-.6px}.fo-caption{font-size:11px;color:#607589;line-height:1.4}
-.fo-profile-search{max-width:520px}.fo-profile-nav .nav-pills{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #dbe3e8;padding:5px 0 9px;margin-bottom:12px}.fo-profile-nav .nav-pills>li>a{font-weight:650;border-radius:5px;padding:8px 17px;color:#35556b}.fo-profile-nav .nav-pills>li.active>a{background:#253f52;color:white}.fo-profile-nav .tab-pane>.fo-panel{margin-top:10px}.page-head p:empty,.fo-caption:empty{display:none}.fo-profile-head{background:#fff;border:1px solid #d7e2e9;border-top:4px solid #286d5a;border-radius:10px;padding:18px 22px;margin:14px 0;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}.fo-profile-head h2{font-size:32px;margin:4px 0}.fo-profile-head p{margin:4px 0;color:#61798d}.fo-profile-head>.fo-small{flex-basis:100%}.fo-profile-facts{display:flex;gap:24px;flex-wrap:wrap}.fo-profile-facts div{display:flex;flex-direction:column;gap:5px}.fo-profile-facts span{font-size:12px;color:#61798d}.fo-profile-facts strong{font-size:19px;color:#203c53}.fo-player-link,.fo-transaction-link{font-weight:650;color:#20684e;text-decoration:underline;text-underline-offset:2px}.fo-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:8px 0 15px;padding:10px 14px;background:#f4f8f6;border:1px solid #dbe8e2;border-radius:7px;font-size:13px}.fo-shortcuts span{font-weight:650;color:#385e50}.fo-shortcuts a{color:#20684e;font-weight:650;text-decoration:underline}.fo-panel .dataTables_wrapper thead th{background:#233e50;color:white;border-bottom:2px solid #306c56;font-size:12px;white-space:nowrap}.fo-panel .dataTables_wrapper tbody td{font-variant-numeric:tabular-nums;vertical-align:middle}.fo-panel .dataTables_wrapper tbody tr:hover td{background-color:#eaf2ee}.fo-panel .nav-pills>li.active>a{background:#276b54}.fo-panel{min-width:0}.fo-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.fo-panel .form-group{width:100%}.fo-small{font-size:12px;color:#62798c}
+.fo-highlight-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:7px}.fo-highlight-grid .fo-kpi{padding:10px;background:#f8fafc}.fo-highlight-grid .fo-value{font-size:22px}.fo-percent-grid{max-width:780px;margin:auto}.fo-percent-row{display:grid;grid-template-columns:116px minmax(65px,1fr) 42px 58px;align-items:center;gap:10px;padding:6px 0;font-size:12px;font-variant-numeric:tabular-nums}.fo-percent-row span:last-child{text-align:right}.fo-percent-track{background:#edf1f4;border-radius:4px;height:12px;overflow:hidden}.fo-percent-fill{height:100%;border-radius:4px}.fo-profile-search{max-width:520px}.fo-profile-nav .nav-pills{display:flex;flex-wrap:wrap;gap:5px;border-bottom:1px solid #dbe3e8;padding:5px 0 9px;margin-bottom:12px}.fo-profile-nav .nav-pills>li>a{font-weight:650;border-radius:5px;padding:8px 17px;color:#35556b}.fo-profile-nav .nav-pills>li.active>a{background:#253f52;color:white}.fo-profile-nav .tab-pane>.fo-panel{margin-top:10px}.page-head p:empty,.fo-caption:empty{display:none}.fo-profile-head{background:#fff;border:1px solid #d7e2e9;border-top:4px solid #286d5a;border-radius:10px;padding:18px 22px;margin:14px 0;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}.fo-profile-head h2{font-size:32px;margin:4px 0}.fo-profile-head p{margin:4px 0;color:#61798d}.fo-profile-head>.fo-small{flex-basis:100%}.fo-profile-facts{display:flex;gap:24px;flex-wrap:wrap}.fo-profile-facts div{display:flex;flex-direction:column;gap:5px}.fo-profile-facts span{font-size:12px;color:#61798d}.fo-profile-facts strong{font-size:19px;color:#203c53}.fo-player-link,.fo-transaction-link{font-weight:650;color:#20684e;text-decoration:underline;text-underline-offset:2px}.fo-shortcuts{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:8px 0 15px;padding:10px 14px;background:#f4f8f6;border:1px solid #dbe8e2;border-radius:7px;font-size:13px}.fo-shortcuts span{font-weight:650;color:#385e50}.fo-shortcuts a{color:#20684e;font-weight:650;text-decoration:underline}.fo-panel .dataTables_wrapper thead th{background:#233e50;color:white;border-bottom:2px solid #306c56;font-size:12px;white-space:nowrap}.fo-panel .dataTables_wrapper tbody td{font-variant-numeric:tabular-nums;vertical-align:middle}.fo-panel .dataTables_wrapper tbody tr:hover td{background-color:#eaf2ee}.fo-panel .nav-pills>li.active>a{background:#276b54}.fo-panel{min-width:0}.fo-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.fo-panel .form-group{width:100%}.fo-small{font-size:12px;color:#62798c}
 .fo-math{background:#f5f8fa;border:1px solid #d7e2e9;padding:12px;border-radius:5px;font-family:monospace;white-space:normal;overflow-wrap:anywhere}
 @media(max-width:850px){.fo-kpis,.fo-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.fo-kpis,.fo-controls{grid-template-columns:1fr}}
 "))
@@ -75,7 +75,9 @@ fo_format_table <- function(t,d) {
   nums<-which(vapply(d,is.numeric,logical(1)))
   if(length(nums)) {
     digits<-vapply(names(d)[nums],fo_display_digits,integer(1))
-    for(k in unique(digits))t<-DT::formatRound(t,nums[digits==k],digits=k)
+    year_cols<-grepl("(^|[ _])(season|year)$|^(season|year|historical_season|last_observed_season|obligation_season|payroll_season)$",names(d)[nums],ignore.case=TRUE)
+    for(k in unique(digits[!year_cols]))t<-DT::formatRound(t,nums[!year_cols & digits==k],digits=k)
+    if(any(year_cols))t<-DT::formatRound(t,nums[year_cols],digits=0,mark="")
   }
   t
 }
@@ -83,7 +85,7 @@ fo_display_value <- function(v,field) {
   if(length(v)!=1L||is.na(v))return("—")
   if(is.numeric(v)) {
     if(!is.finite(v))return("—")
-    return(formatC(v,format="f",digits=fo_display_digits(field),big.mark=","))
+    return(formatC(v,format="f",digits=fo_display_digits(field),big.mark=if(grepl("season|year",field,ignore.case=TRUE))"" else ","))
   }
   as.character(v)
 }
@@ -139,7 +141,7 @@ fo_profile_ui <- function() tagList(
   div(class="fo-shortcuts",span("Quick navigation"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','leaders',{priority:'event'});return false;","Back to player rankings"),tags$a(href="#",onclick="Shiny.setInputValue('fo_jump','research',{priority:'event'});return false;","How hWAR works")),
   fo_profile_context_ui(),uiOutput("fo_profile_metrics"),
   div(class="fo-profile-nav",tabsetPanel(id="fo_profile_tab",type="pills",
-    tabPanel("Overview",fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="280px"),p(class="fo-small","* Provisional · x = projection. Methods differ across 2025–26.")),
+    tabPanel("Overview",uiOutput("fo_season_highlights"),fo_panel(h3("2026 League Percentiles"),uiOutput("fo_percentiles"),p(class="fo-small","Percentiles within qualified hitters (200 PA) or pitchers (40 IP); higher is better. * Provisional.")),fo_panel(h3("Career hWAR"),plotlyOutput("fo_career_plot",height="280px"),p(class="fo-small","* Provisional · x = projection. Methods differ across 2025–26.")),
       fo_panel(h3("Season by Season"),DTOutput("fo_history"))),
     tabPanel("Stats",fo_standard_profile_ui(),fo_profile_detail_ui(),fo_panel(h3("Run Components"),DTOutput("fo_historical_components"),p(class="fo-small","Runs, not wins. Missing coverage is not zero."))),
     tabPanel("Projections",fo_panel(h3("x2027 hWAR"),uiOutput("fo_projection_status"),conditionalPanel("output.fo_has_projection === true",uiOutput("fo_projection_cards"),DTOutput("fo_component_table"))),fo_projection_research_ui()),
@@ -399,6 +401,32 @@ fo_server <- function(input,output,session,economic_forecast) {
   output$fo_profile_metrics <- renderUI({
     x<-profile();a<-x$hWAR[x$Season==fo_latest_observed];b<-x$hWAR[x$Season==2027];f<-function(v) if(length(v)&&is.finite(v[1])) fo_num(v[1],2) else "—"
     fo_kpis(fo_kpi(paste0(fo_latest_observed," hWAR",if(fo_has_2026)"*" else ""),f(a),"See defense and park coverage"),fo_kpi("x2027 hWAR",f(b),"Expected"),fo_kpi("Projected PA / IP",paste(f(x$PA[x$Season==2027]),"/",f(x$IP[x$Season==2027])),"Plate appearances / innings"),fo_kpi("Healthy hWAR",f(x$Healthy_hWAR[x$Season==2027])))
+  })
+  output$fo_season_highlights<-renderUI({
+    x<-profile();q<-x[x$Season==fo_latest_observed,,drop=FALSE];if(!nrow(q))return(NULL)
+    get<-function(k,n=0)if(k%in%names(q)&&is.finite(q[[k]][1]))fo_num(q[[k]][1],n)else "—"
+    bat<-is.finite(q$PA[1])&&q$PA[1]>0;pit<-is.finite(q$IP[1])&&q$IP[1]>0
+    a<-list()
+    if(bat)a<-c(a,list(fo_kpi("AVG",get("AVG",3)),fo_kpi("HR",get("b_hr")),fo_kpi("RBI",get("b_rbi")),fo_kpi("OPS",get("OPS",3)),fo_kpi("SB",get("b_sb")),fo_kpi("PA",get("PA"))))
+    if(pit)a<-c(a,list(fo_kpi("ERA",get("ERA",2)),fo_kpi("WHIP",get("WHIP",2)),fo_kpi("K",get("p_k")),fo_kpi("IP",get("IP",1)),fo_kpi("W",get("p_wins")),fo_kpi("SV",get("p_saves"))))
+    if(length(a))div(class="fo-panel dashboard-panel",h3(paste0(fo_latest_observed," Season Snapshot",if(fo_has_2026)"*"else "")),div(class="fo-highlight-grid",a))
+  })
+  output$fo_percentiles<-renderUI({
+    x<-profile();q<-x[x$Season==fo_latest_observed,,drop=FALSE];if(!nrow(q))return(fo_note("No 2026 appearance."))
+    y<-d[d$Season==fo_latest_observed,,drop=FALSE]
+    ispit<-is.finite(q$IP[1])&&q$IP[1]>=40&&(!is.finite(q$PA[1])||q$PA[1]<200)
+    qual<-if(ispit)y[which(y$IP>=40),,drop=FALSE]else y[which(y$PA>=200),,drop=FALSE]
+    if((ispit&&q$IP[1]<40)||(!ispit&&(is.na(q$PA[1])||q$PA[1]<200)))return(fo_note("Below the minimum playing-time threshold."))
+    keys<-if(ispit)c("Pitching hWAR"="Pitching_hWAR","ERA"="ERA","WHIP"="WHIP","K-BB%"="K_minus_BB_rate")else c("Hitting hWAR"="Hitting_hWAR","OPS"="OPS","ISO"="ISO","BB%"="BB_rate","K%"="K_rate","BABIP"="BABIP")
+    low<-c("ERA","WHIP","K_rate");cards<-lapply(seq_along(keys),function(i){
+      k<-unname(keys[i]);if(!k%in%names(q)||!k%in%names(qual)||!is.finite(q[[k]][1]))return(NULL)
+      v<-qual[[k]][is.finite(qual[[k]])];if(length(v)<10)return(NULL)
+      t<-q[[k]][1];pct<-round(100*(sum(if(k%in%low)v>t else v<t)+.5*sum(v==t))/length(v))
+      # BABIP is descriptive, not an expected-performance or luck measure.
+      txt<-if(grepl("%",names(keys)[i],fixed=TRUE))paste0(fo_num(t*100,1),"%")else fo_num(t,if(k%in%c("OPS","ISO","BABIP"))3 else 2)
+      div(class="fo-percent-row",span(names(keys)[i]),div(class="fo-percent-track",div(class="fo-percent-fill",style=paste0("width:",pct,"%;background:",if(pct>=70)"#b14638"else if(pct<=30)"#386c9e"else "#809aab",";"))),strong(paste0(pct,"th")),span(txt))
+    })
+    div(class="fo-percent-grid",cards)
   })
   output$fo_career_plot <- renderPlotly({
     x<-profile();p<-plot_ly()
