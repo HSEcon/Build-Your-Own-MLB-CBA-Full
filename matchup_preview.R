@@ -277,3 +277,25 @@ fo_move_server <- function(input,output,session,economic_forecast,signing=FALSE)
   output[[key("chart")]]<-renderPlotly({q<-result();z<-q$z;z<-z[order(-z$Win_Change),];plot_ly(z,x=~factor(Team,levels=Team),y=~Win_Change,type="bar",marker=list(color=ifelse(z$Win_Change>=0,"#2c8666","#b65c56"))) %>% layout(xaxis=list(title="Club"),yaxis=list(title="Expected win change"),margin=list(t=12))})
   output[[key("table")]]<-renderDT({q<-result();z<-q$z;z<-z[order(-abs(z$Win_Change)),];z[-c(1,2)]<-lapply(z[-c(1,2)],round,3);fo_table(z,30)},server=FALSE)
 }
+
+# Roster-talent forecast is independent of the payroll/CBA baseline.
+# One player's projected value belongs to one team, or is allocated across
+# reported historical teams only when no single affiliation is known.
+fo_roster_strength <- function(f, d) {
+  ids<-as.character(f$Team_ID)
+  if(!any(d$Season==2026))return(f$Expected_Wins_2027)
+  z<-d[d$Season==2027 & is.finite(d$hWAR),,drop=FALSE]
+  s<-setNames(rep(0,length(ids)),ids)
+  for(i in seq_len(nrow(z))) {
+    if(is.na(z$Teams[i]))next
+    ts<-intersect(strsplit(z$Teams[i],";",fixed=TRUE)[[1]],ids)
+    if(length(ts))s[ts]<-s[ts]+z$hWAR[i]/length(ts)
+  }
+  # Conservative illustrative blend; avoid treating a weak prior-year record
+  # as a permanent talent deficit. Missing prospect/free-agent value remains a limitation.
+  prior<-162*f$Win_Pct_2026
+  v<-81+.70*(as.numeric(s[ids])-mean(s))+.30*(prior-mean(prior))
+  v<-v+(2430-sum(v))/30
+  stopifnot(length(v)==30,abs(sum(v)-2430)<1e-6,all(v>0&v<162))
+  v
+}

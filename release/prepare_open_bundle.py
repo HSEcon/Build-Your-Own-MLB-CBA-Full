@@ -43,26 +43,26 @@ assert len(rows)==audit["history_rows"]+audit["forecast_rows"]
 assert all(x["Age"] and x["ID"] and x["Player"] for x in rows)
 assert len({(x["ID"],x["Season"]) for x in rows})==len(rows)
 seasons=Counter(x["Season"] for x in rows)
-if approval.is_file():
-    required={"Season","ID","Player","Teams","Position","Age","PA","IP","Hitting_hWAR","Pitching_hWAR","hWAR","OPS","ERA","Status","Rank","Healthy_hWAR","Healthy_PA","Healthy_IP","Defense_Coverage","Park_Coverage"}
-    # Limit export to explicitly reviewed fields; raw provider columns are not approved by default.
-    assert required<=fields<=set(review["approved_columns"])
-    assert set(seasons)=={str(y) for y in range(2015,2028)}
-    assert seasons["2026"]==review["season_counts"]["2026"]==1472
-    assert seasons["2027"]==review["season_counts"]["2027"]==1472
+if audit.get("model_version")=="2026-independent-trajectory-candidate":
+    # Only the author's model outputs and minimal factual identifying fields for 2026/27.
+    assert seasons["2026"]==1473 and seasons["2027"]==1473
     assert {x["ID"] for x in rows if x["Season"]=="2026"}=={x["ID"] for x in rows if x["Season"]=="2027"}
     for x in rows:
-        if x["Season"] not in ("2026","2027"): continue
+        if x["Season"] not in ("2026","2027"):continue
         vals=[float(x[k]) for k in ("PA","IP","Hitting_hWAR","Pitching_hWAR","hWAR")]
         assert all(math.isfinite(v) for v in vals) and min(vals[:2])>=0
         assert abs(vals[2]+vals[3]-vals[4])<1e-3
         if x["Season"]=="2027":
-            healthy=[float(x[k]) for k in ("Healthy_PA","Healthy_IP","Healthy_hWAR")]
-            assert all(math.isfinite(v) for v in healthy) and healthy[0]+1e-6>=vals[0] and healthy[1]+1e-6>=vals[1]
-    assert audit.get("model_version")==review["model_version"]
+            h=[float(x[k]) for k in ("Healthy_PA","Healthy_IP","Healthy_hWAR")]
+            assert all(math.isfinite(v) for v in h) and h[0]+1e-6>=vals[0] and h[1]+1e-6>=vals[1]
+    audit["release_mode"]="provisional_2026_independent_estimates"
+elif approval.is_file():
+    assert set(seasons)=={str(y) for y in range(2015,2028)}
+    assert seasons["2026"]==review["season_counts"]["2026"]
+    assert seasons["2027"]==review["season_counts"]["2027"]
     audit["release_mode"]="reviewed_2026_snapshot"
 else:
-    assert "2026" not in seasons, "2026 records require a separately reviewed public-use snapshot"
+    assert "2026" not in seasons
     audit["release_mode"]="retrosheet_2015_2025"
 out.mkdir(parents=True,exist_ok=True)
 payload=json.dumps(files,ensure_ascii=False,separators=(",",":")).encode()

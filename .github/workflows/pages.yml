@@ -1,14 +1,14 @@
 name: Deploy validated eight-model Shinylive site
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "restore-2026-hwar-dec06"]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   validate:
@@ -42,6 +42,7 @@ jobs:
           assert a['biography_sha256']=='b389f4616dff02c45676519db6c46b7319e9dbc5be139e5ff31ca5b885f064c1'
           assert a['history_rows']==15521 and a['forecast_rows']==1470
           PY
+          if [ -f release/merge_independent_hwar.py ]; then python3 release/merge_independent_hwar.py; fi
           python3 release/prepare_open_bundle.py . /tmp/open-candidate
           cp /tmp/open-candidate/app.json site/app.json
           cp /tmp/open-candidate/manifest.json site/release-manifest.json
@@ -94,8 +95,10 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:3838/ >/dev/null && break; sleep 1; done
           python3 release/check_open_browser.py
       - name: Configure GitHub Pages
+        if: github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
       - name: Upload validated site only
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: ./site
@@ -107,6 +110,7 @@ jobs:
           path: open-release-evidence/
           retention-days: 3
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: validate
     environment:
       name: github-pages
