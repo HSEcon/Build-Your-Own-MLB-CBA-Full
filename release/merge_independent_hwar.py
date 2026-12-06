@@ -63,6 +63,39 @@ def merge():
         r["Affiliation_Status"]="2026 season affiliation" if r["Season"]=="2026" else "Provisional offseason affiliation"
         assert all(math.isfinite(float(r[k])) for k in ("Age","PA","IP","hWAR","Hitting_hWAR","Pitching_hWAR"))
         assert abs(num(r["hWAR"])-num(r["Hitting_hWAR"])-num(r["Pitching_hWAR"]))<.00001
+    # Minimal factual counting totals from the saved Nov 25 research snapshot.
+    # Retain missing values and compute rates from counts, not provider metrics.
+    counts=read(DIR/"counting_2026.csv")
+    byid={r["ID"]:r for r in counts}
+    assert len(counts)==len(byid)==1472
+    assert set(byid)=={r["MLBAM_ID"] for r in current}
+    def ratio(n,d):return str(n/d) if d>0 else ""
+    for r in current:
+        v=byid[r["MLBAM_ID"]]
+        for k,x in v.items():
+            if k!="ID":
+                assert not x or (int(x)>=0 and int(x)==float(x))
+                r[k]=x
+        if v["b_pa"]:
+            assert abs(num(r["PA"])-num(v["b_pa"]))<.001
+            ab,h,bb,hbp,sf=[num(v[k]) for k in ("b_ab","b_h","b_w","b_hbp","b_sf")]
+            assert h<=ab
+            tb=h+num(v["b_d"])+2*num(v["b_t"])+3*num(v["b_hr"])
+            r["AVG"]=ratio(h,ab);r["OBP"]=ratio(h+bb+hbp,ab+bb+hbp+sf)
+            r["SLG"]=ratio(tb,ab)
+            r["OPS"]=str(float(r["OBP"])+float(r["SLG"])) if r["OBP"] and r["SLG"] else ""
+            r["ISO"]=str(float(r["SLG"])-float(r["AVG"])) if r["SLG"] and r["AVG"] else ""
+            r["BB_rate"]=ratio(bb,num(v["b_pa"]));r["K_rate"]=ratio(num(v["b_k"]),num(v["b_pa"]))
+            r["BABIP"]=ratio(h-num(v["b_hr"]),ab-num(v["b_k"])-num(v["b_hr"])+sf)
+        if v["p_ipouts"]:
+            outs=num(v["p_ipouts"])
+            assert abs(num(r["IP"])*3-outs)<.001
+            r["ERA"]=ratio(27*num(v["p_er"]),outs)
+            r["WHIP"]=ratio(3*(num(v["p_h"])+num(v["p_w"])),outs)
+            r["RA9"]=ratio(27*num(v["p_r"]),outs)
+            r["K_minus_BB_rate"]=ratio(num(v["p_k"])-num(v["p_w"]),num(v["p_bfp"]))
+        r["Counting_Stats_Source"]="Saved Nov 25 2026 season research snapshot; basic factual totals only, rates independently calculated; not independently rechecked against official final totals"
+    print("2026 counting stats:",len(counts),"player IDs;",sum(bool(v["b_pa"]) for v in counts),"batting;",sum(bool(v["p_ipouts"]) for v in counts),"pitching")
     # Verified missed season: Westburg did not appear in MLB in 2026.
     w=next(r for r in forecasts if r["MLBAM_ID"]=="676059")
     current.append(dict(Season="2026",ID=w["ID"],MLBAM_ID="676059",Player=w["Player"],Teams="BAL",Position=w["Position"],Age=str(num(w["Age"])-1),PA="0",IP="0",Hitting_hWAR="0",Pitching_hWAR="0",hWAR="0",OPS="",ERA="",Status="No MLB appearances; season-ending elbow surgery",Defense_Coverage="Not applicable; no appearances",Park_Coverage="Not applicable",Affiliation_Status="Baltimore; reported missed season",Model_Version="Verified absence, not talent estimate"))
@@ -134,7 +167,8 @@ def merge():
     assert all(num(r["Healthy_PA"])+1e-6>=num(r["PA"]) and num(r["Healthy_IP"])+1e-6>=num(r["IP"]) for r in forecasts)
     write(PLAYER/"players.csv",allrows)
     a=json.loads((PLAYER/"open_data_audit.json").read_text())
-    a.update(history_rows=len(history)+len(current),forecast_rows=len(forecasts),model_version="2026-independent-trajectory-candidate",source_reuse_status="Original research estimates only; raw third-party inputs not bundled; source rights review not independently completed",matched_historical_ids=matched,season_counts=dict(Counter(r["Season"] for r in allrows)),reported_movement_events=moved,trajectory_validation={"PA_2026_RMSE":1.180555,"IP_2026_RMSE":.900646,"note":"Private research targets, not independent true WAR; selected 2022–25; 2026 held out."},crosswalk={"source":"Chadwick Baseball Bureau Persons Register","license":"ODC-BY 1.0","commit":REGISTER},limitation="2015–25 public model differs from 2026 independent research; totals are not exactly comparable. No full raw 2026 standard-stat or verified roster export.")
+    a.update(history_rows=len(history)+len(current),forecast_rows=len(forecasts),model_version="2026-independent-trajectory-candidate",source_reuse_status="Original research estimates only; raw third-party inputs not bundled; source rights review not independently completed",matched_historical_ids=matched,season_counts=dict(Counter(r["Season"] for r in allrows)),reported_movement_events=moved,trajectory_validation={"PA_2026_RMSE":1.180555,"IP_2026_RMSE":.900646,"note":"Private research targets, not independent true WAR; selected 2022–25; 2026 held out."},crosswalk={"source":"Chadwick Baseball Bureau Persons Register","license":"ODC-BY 1.0","commit":REGISTER},limitation="2015–25 public model differs from 2026 independent research; totals are not exactly comparable. Basic 2026 counting statistics are from the Nov 25 research snapshot and reconcile to hWAR exposures; final official totals have not been independently cross-checked. No proprietary tracking export or verified roster export.")
+    a["counting_stats_2026"]={"source":"Saved November 25 research snapshot (MLBDB and public box-score inputs)","rows":1472,"batting_rows":751,"pitching_rows":868,"rates":"Calculated from counts","status":"Exposure reconciled; not independently verified against final official statistics","source_terms":"https://www.mlbdb.com/terms"}
     (PLAYER/"open_data_audit.json").write_text(json.dumps(a,indent=2))
     with (PLAYER/"NOTICE.txt").open("a") as f:f.write("\nPlayer identifiers: Chadwick Baseball Bureau Persons Register, ODC-BY 1.0, https://github.com/chadwickbureau/register.\n2026/27: original provisional estimates; incomplete fielding and source review.\n")
     print("Integrated rows",len(allrows),"crosswalk matches",matched,"movement events",moved)
